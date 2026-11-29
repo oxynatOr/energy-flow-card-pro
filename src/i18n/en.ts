@@ -132,6 +132,8 @@ export const en = {
   ed_layout_straight: "Straight: top to bottom",
   ed_width: 'Width',
   ed_height: 'Height',
+  mode: 'Mode',
+  ed_stale_minutes: 'Warn when a sensor has not changed for (minutes, 0 = off)',
   ed_auto_size: 'Scale automatically to the available space',
   ed_size_auto: 'automatic',
   ed_colors: "Colors",

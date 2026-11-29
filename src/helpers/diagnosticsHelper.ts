@@ -144,6 +144,7 @@ export function computeDiagnostics(
   const balanceTolerance = options.balanceToleranceWatts ?? DEFAULT_BALANCE_TOLERANCE_WATTS;
 
   if (hass) {
+    const sunDown = hass.states['sun.sun']?.state === 'below_horizon';
     for (const node of nodes) {
       const primary = primaryPowerEntities(node);
       if (node.role !== 'home' && node.type !== 'backup' && !node.groupMembers?.length && primary.length === 0) {
@@ -165,7 +166,10 @@ export function computeDiagnostics(
         }
         const age = entityAgeMinutes(hass, entityId, now);
         // Een gasmeter verandert niet zolang er geen gas wordt gebruikt; dat is geen verouderde sensor.
-        if (age !== null && age > staleMinutes && node.type !== 'gas') {
+        // Home Assistant only touches last_updated when the value changes. A steady 0 (device off, no sun) and solar
+        // after sunset are therefore normal and not a sign of a stuck sensor.
+        const expectedQuiet = Number(entity.state.replace(',', '.')) === 0 || (node.type === 'solar' && sunDown);
+        if (staleMinutes > 0 && age !== null && age > staleMinutes && node.type !== 'gas' && !expectedQuiet) {
           add(byNode, node.id, { code: 'sensor_stale', severity: 'warning', labelKey: 'diag_sensor_stale', detail: entityId, minutes: age });
         }
       }

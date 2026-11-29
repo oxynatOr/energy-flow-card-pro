@@ -1,4 +1,5 @@
 import { sizeCss } from '../helpers/cardSize';
+import { entityStateText } from '../helpers/entityState';
 import type { Point } from '../layout/AutoLayout';
 import { ConfigError, ResolvedConfig, normalizeConfig } from '../config/CardConfig';
 import { demoReadings } from '../demo/DemoEngine';
@@ -513,7 +514,7 @@ export class EnergyFlowCard extends HTMLElement {
     }
 
     if (!cfg.demo) this.applyGasDisplay(cfg, readings);
-    const diagnostics = computeDiagnostics(cfg.nodes, cfg.connections, readings, sourceFlows, cfg.demo ? undefined : this._hass);
+    const diagnostics = computeDiagnostics(cfg.nodes, cfg.connections, readings, sourceFlows, cfg.demo ? undefined : this._hass, { staleMinutes: cfg.staleMinutes });
     applyGroupReadings(cfg.groups, this.groupNodes, readings);
     const displayNodes = this.displayNodes.length ? this.displayNodes : cfg.nodes;
     const displayConnections = this.displayConnections.length ? this.displayConnections : cfg.connections;
@@ -581,6 +582,10 @@ export class EnergyFlowCard extends HTMLElement {
       const reading = this.computed.readings.get(node.id);
       if (reading) {
         const view = describeNode(node, reading, ctx);
+        const mode = node.type === 'battery' && node.config.mode_entity && !cfg.demo && !this.replayActive
+          ? entityStateText(this._hass, node.config.mode_entity)
+          : undefined;
+        if (mode) view.subtitle = [view.subtitle, mode.length > 28 ? `${mode.slice(0, 27)}…` : mode].filter(Boolean).join(' · ');
         if (node.groupMembers?.length) {
           const issues = node.groupMembers.flatMap((id) => this.computed?.diagnostics.byNode.get(id) ?? []);
           view.diagnostic = highestSeverity(issues);
@@ -694,7 +699,7 @@ export class EnergyFlowCard extends HTMLElement {
         if (field === 'soc_entity') continue;
         if (field === 'production_entity' && !node.config.power_entity) continue;
         const id = node.config[field];
-        if (typeof id === 'string' && id) rows.push({ label: t(fieldLabelKey(field, node.type), lang), value: this.formatEntity(id) });
+        if (typeof id === 'string' && id) rows.push({ label: t(fieldLabelKey(field, node.type), lang), value: field === 'mode_entity' ? entityStateText(this._hass, id) ?? '?' : this.formatEntity(id) });
       }
       if (node.type === 'grid' && !node.config.phase_l1_power_entity) {
         const l1 = this.derivedLiveL1(node, reading.watts);

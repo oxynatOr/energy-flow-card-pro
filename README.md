@@ -141,6 +141,19 @@ nodes:
 
 If `connections` is omitted, the normal **Home-centered topology** is built automatically.
 
+## Diagnostics options
+
+```yaml
+stale_minutes: 30   # warn after 30 minutes without change (default 15, 0 = off)
+nodes:
+  - name: Battery
+    type: battery
+    power_entity: sensor.battery_power
+    mode_entity: sensor.ess_mode   # shown under the battery and in its popup
+```
+
+A sensor that stays at 0 is never reported as not updated, and neither is solar while `sun.sun` is below the horizon.
+
 ## Card size
 
 By default the card uses the full column width and its height follows the layout. Both can be set (also in the visual editor, step **Preview**):

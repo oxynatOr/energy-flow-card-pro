@@ -124,6 +124,8 @@ export interface CardConfig {
   co2_entity?: string;
   /** Warn on the Home node when the computed/measured Home power exceeds this many watts. */
   home_warning_power?: number;
+  /** Minutes without a change before a sensor is reported as not updated (default 15, 0 = off). */
+  stale_minutes?: number;
 }
 
 /** Layout blijft los van Node en Connection: "waar staat het?" Posities zijn percentages (0-100). */
@@ -153,6 +155,7 @@ export interface ResolvedConfig {
   colors: ResolvedColorConfig;
   co2Entity?: string;
   homeWarningPower?: number;
+  staleMinutes?: number;
 }
 
 export class ConfigError extends Error {
@@ -271,6 +274,7 @@ function parseConfig(raw: unknown, language: string | undefined): ResolvedConfig
     pricing,
     colors,
     co2Entity: typeof raw.co2_entity === 'string' && raw.co2_entity.trim() ? raw.co2_entity.trim() : undefined,
+    staleMinutes: optionalPrice(raw.stale_minutes, 'stale_minutes'),
     homeWarningPower: raw.home_warning_power === undefined || raw.home_warning_power === null || raw.home_warning_power === ''
       ? undefined
       : positiveNumber(raw.home_warning_power, 0, 'home_warning_power'),

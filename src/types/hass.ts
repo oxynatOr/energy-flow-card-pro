@@ -12,6 +12,8 @@ export interface HassEntity {
 
 export interface Hass {
   states: Record<string, HassEntity>;
+  /** Provided by newer Home Assistant frontends; translates enum states. */
+  formatEntityState?: (entity: HassEntity) => string;
   language?: string;
   locale?: { language?: string; [key: string]: unknown };
   callApi?<T = unknown>(method: string, path: string, parameters?: Record<string, unknown>): Promise<T>;

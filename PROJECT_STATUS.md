@@ -37,6 +37,16 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-11-30: minder valse sensorwaarschuwingen, batterijmodus
+
+- **Branch:** `feat/card-size`, alleen lokaal: niet gepusht, geen PR. **Versie:** 1.1.0 (niet verhoogd).
+- **Doel:** geen "niet bijgewerkt" bij een constante 0 of bij zon na zonsondergang (`sun.sun`); optie `stale_minutes` (standaard 15, 0 = uit); optionele `mode_entity` voor de batterij.
+- **Nieuwe bestanden:** `src/helpers/entityState.ts`, `tests/staleMode.test.ts`.
+- **Gewijzigde bestanden:** `src/helpers/diagnosticsHelper.ts`, `src/config/CardConfig.ts`, `src/models/Node.ts`, `src/types/hass.ts`, `src/card/EnergyFlowCard.ts`, `src/editor/EnergyFlowCardEditor.ts`, `src/i18n/{en,nl,de}.ts`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`.
+- **Behoudscontrole:** nieuwe opties zijn optioneel. `unavailable` en `unknown` worden nog steeds gemeld, ook 's nachts.
+- **Tests/build (Docker):** `npm run check` geslaagd, 218 tests / 0 mislukt; modus en meldingen bekeken in headless Chromium; **niet** in Home Assistant getest.
+- **Vervolgstap:** in Home Assistant controleren.
+
 ### 2026-11-30: omgebroken rijen verspringen
 
 - **Branch:** `feat/card-size`, alleen lokaal: niet gepusht, geen PR. **Versie:** 1.1.0 (niet verhoogd).
