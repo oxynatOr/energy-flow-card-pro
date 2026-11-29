@@ -37,6 +37,14 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-11-29: nieuwe codecommentaren in het Engels
+
+- **Branches:** `fix/review-findings` (`ab52a3c`), samengevoegd in `feat/i18n-de` (`d9b4668`, `cf0c442`). Lokaal, nog niet gepusht. **Versie:** 1.1.0 (niet verhoogd).
+- **Doel:** op verzoek van de gebruiker de in deze branches toegevoegde commentaren in het Engels; bestaande Nederlandse commentaren zijn niet vertaald. Geen gedragswijziging.
+- **Gewijzigde bestanden:** `src/card/EnergyFlowCard.ts`, `src/config/CardConfig.ts`, `src/editor/EnergyFlowCardEditor.ts`, `src/helpers/{editorConfig,energyStatsHelper,statisticsHelper,i18n,stateHelper}.ts`, `src/i18n/en.ts`, `tests/{review,config}.test.ts`, `PROJECT_STATUS.md`.
+- **Tests/build (Docker `node:22`):** `npm run check` geslaagd; 195 tests op de fixbranch, 201 op de i18n-branch, 0 mislukt.
+- **Vervolgstap:** branches opnieuw pushen en daarna de PR's openen.
+
 ### 2026-11-29: branches naar de fork gepusht
 
 - **Branches:** `fix/review-findings` (`2ace161`) en `feat/i18n-de` (`79ea7ac` plus deze statusregel) naar `oxynatOr/energy-flow-card-pro`, op verzoek van de gebruiker. Geen PR. **Versie:** 1.1.0 (niet verhoogd).
