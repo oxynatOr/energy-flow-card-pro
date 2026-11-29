@@ -37,6 +37,14 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-11-29: Engelse commentaren naar de fork gepusht
+
+- **Branches:** `fix/review-findings` (`ab52a3c`) en `feat/i18n-de` (`dd347e4` plus deze statusregel) in `oxynatOr/energy-flow-card-pro`. **Versie:** 1.1.0 (niet verhoogd).
+- **Gewijzigde bestanden:** `PROJECT_STATUS.md`.
+- **Doel:** vastleggen dat de commits uit de vermelding hieronder gepusht zijn. Op verzoek van de gebruiker nog geen PR geopend.
+- **Tests:** geen codewijziging sinds de vorige vermelding.
+- **Vervolgstap:** PR's naar `Joost05/energy-flow-card-pro` openen zodra de gebruiker dat vraagt.
+
 ### 2026-11-29: nieuwe codecommentaren in het Engels
 
 - **Branches:** `fix/review-findings` (`ab52a3c`), samengevoegd in `feat/i18n-de` (`d9b4668`, `cf0c442`). Lokaal, nog niet gepusht. **Versie:** 1.1.0 (niet verhoogd).
