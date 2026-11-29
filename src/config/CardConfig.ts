@@ -3,6 +3,7 @@ import type { Connection, ConnectionConfig } from '../models/Connection';
 import { createNode, generateId } from '../models/Node';
 import type { EnergyNode, NodeConfig } from '../models/Node';
 import type { Point } from '../layout/AutoLayout';
+import { DIMENSION_UNITS, parseDimension, type Dimension } from '../helpers/cardSize';
 import { documentLanguage, t } from '../helpers/i18n';
 import type { PowerFormat } from '../helpers/stateHelper';
 import { NODE_TYPES, normalizeType } from '../types/NodeType';
@@ -95,6 +96,10 @@ export interface ResolvedDeviceGroup {
 export interface CardConfig {
   type: string;
   title?: string;
+  /** Optional card width: pixels (number) or a `px` / `%` value. Never wider than the dashboard column. */
+  width?: number | string;
+  /** Optional card height: pixels (number) or a `px` / `vh` value. */
+  height?: number | string;
   demo?: boolean;
   animation?: boolean;
   /** Show the main 24-hour replay/history bar. Defaults to true. */
@@ -129,6 +134,8 @@ export interface LayoutConfig {
 /** De gevalideerde configuratie: Nodes, Connections en Layout. */
 export interface ResolvedConfig {
   title?: string;
+  width?: string;
+  height?: string;
   demo: boolean;
   animation: boolean;
   showHistoryBar: boolean;
@@ -245,6 +252,8 @@ function parseConfig(raw: unknown, language: string | undefined): ResolvedConfig
 
   return {
     title: typeof raw.title === 'string' ? raw.title : undefined,
+    width: cardDimension(raw.width, 'width'),
+    height: cardDimension(raw.height, 'height'),
     demo,
     animation: raw.animation !== false,
     showHistoryBar: raw.show_history_bar !== false,
@@ -264,6 +273,12 @@ function parseConfig(raw: unknown, language: string | undefined): ResolvedConfig
   };
 }
 
+
+function cardDimension(value: unknown, key: Dimension): string | undefined {
+  const parsed = parseDimension(value, key);
+  if (parsed === null) throw new ConfigError('err_dimension', { key, units: DIMENSION_UNITS[key].join(', ') });
+  return parsed;
+}
 
 function parseColors(raw: unknown): ResolvedColorConfig {
   if (raw === undefined || raw === null) return {};

@@ -4,10 +4,13 @@
  * --efc-generator, --efc-producer, --efc-consumer en --efc-node-bg.
  */
 export const styles = `
-:host { display: block; }
+:host { display: block; height: 100%; }
 
 ha-card {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  box-sizing: border-box;
   position: relative;
   overflow: hidden;
   color: var(--primary-text-color, #212121);
@@ -20,8 +23,9 @@ ha-card.fallback {
 }
 
 .title { padding: 16px 16px 0; font-size: 16px; font-weight: 500; }
-.stage { position: relative; padding: 10px 12px 18px; min-height: 0; }
-.flow { display: block; width: 100%; max-width: 860px; height: auto; margin: 0 auto; }
+.title, .replay-controls { flex: 0 0 auto; }
+.stage { position: relative; display: flex; flex-direction: column; flex: 1 1 auto; padding: 10px 12px 18px; min-height: 0; }
+.flow { display: block; flex: 1 1 auto; width: 100%; max-width: 860px; height: auto; min-height: 0; margin: 0 auto; }
 
 .badge {
   position: absolute; top: 10px; left: 12px; z-index: 1;

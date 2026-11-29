@@ -141,6 +141,21 @@ nodes:
 
 If `connections` is omitted, the normal **Home-centered topology** is built automatically.
 
+## Card size
+
+By default the card uses the full column width and its height follows the layout. Both can be set (also in the visual editor, step **Preview**):
+
+```yaml
+type: custom:energy-flow-card-pro
+width: 600     # pixels, or e.g. "80%"
+height: 400    # pixels, or e.g. "60vh"; at least 300px
+```
+
+- The card is never wider than its dashboard column and is centered when narrower.
+- The flow graph scales into the space left by the title and history bar.
+- Below 700px card width the compact mobile view is used.
+- In sections dashboards the card fills the size chosen in the **Layout** tab; use either that or `height`, not both.
+
 ## Hierarchical consumers
 
 A parent device can represent a measured total, while child devices show the detailed breakdown behind it.
