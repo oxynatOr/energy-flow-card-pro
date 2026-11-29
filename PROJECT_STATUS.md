@@ -44,7 +44,7 @@
 - **Nieuwe bestanden:** `src/helpers/cardSize.ts`, `tests/cardSize.test.ts`.
 - **Gewijzigde bestanden:** `src/config/CardConfig.ts`, `src/card/{EnergyFlowCard,styles}.ts`, `src/editor/EnergyFlowCardEditor.ts`, `src/i18n/{en,nl,de}.ts`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`.
 - **Behoudscontrole:** zonder `width`/`height` bij automatische containerhoogte dezelfde afmetingen als voorheen (gemeten in headless Chromium bij 420, 900 en 1400px). Zichtbaar anders: in een container met vaste hoogte schaalt de grafiek nu mee in plaats van erbuiten te lopen. `dist/` niet opnieuw gebouwd.
-- **Tests/build (Docker):** `npm run check` geslaagd, 205 tests / 0 mislukt. Afmetingen gemeten in headless Chromium met demodata. **Niet** in Home Assistant getest; editorvelden niet in een browser bediend.
+- **Tests/build (Docker):** `npm run check` geslaagd, 205 tests / 0 mislukt. Afmetingen gemeten in headless Chromium met demodata. Editorvelden (invoeren, wissen, ongeldige waarde) in headless Chromium bediend. **Niet** in Home Assistant getest.
 - **Vervolgstap:** in Home Assistant testen (masonry, secties, paneel, mobiel).
 
 ### 2026-11-29: Engelse commentaren naar de fork gepusht
