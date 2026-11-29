@@ -263,7 +263,7 @@ export class EnergyFlowCard extends HTMLElement {
     }
 
     card.append(this.popup.el);
-    root.replaceChildren(html('style', {}, `${styles}\n${sizeCss(cfg?.width, cfg?.height)}`), card);
+    root.replaceChildren(html('style', {}, `${styles}\n${sizeCss(cfg?.width, cfg?.height, cfg?.autoSize)}`), card);
   }
 
   private buildPriceBadge(cfg: ResolvedConfig): HTMLElement {

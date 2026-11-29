@@ -100,6 +100,8 @@ export interface CardConfig {
   width?: number | string;
   /** Optional card height: pixels (number) or a `px` / `vh` value. */
   height?: number | string;
+  /** Let the graph grow with the card instead of stopping at 860px, without exceeding the screen height. */
+  auto_size?: boolean;
   demo?: boolean;
   animation?: boolean;
   /** Show the main 24-hour replay/history bar. Defaults to true. */
@@ -136,6 +138,7 @@ export interface ResolvedConfig {
   title?: string;
   width?: string;
   height?: string;
+  autoSize: boolean;
   demo: boolean;
   animation: boolean;
   showHistoryBar: boolean;
@@ -254,6 +257,7 @@ function parseConfig(raw: unknown, language: string | undefined): ResolvedConfig
     title: typeof raw.title === 'string' ? raw.title : undefined,
     width: cardDimension(raw.width, 'width'),
     height: cardDimension(raw.height, 'height'),
+    autoSize: raw.auto_size === true,
     demo,
     animation: raw.animation !== false,
     showHistoryBar: raw.show_history_bar !== false,

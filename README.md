@@ -147,10 +147,12 @@ By default the card uses the full column width and its height follows the layout
 
 ```yaml
 type: custom:energy-flow-card-pro
+auto_size: true  # scale the graph to the available space
 width: 600     # pixels, or e.g. "80%"
 height: 400    # pixels, or e.g. "60vh"; at least 300px
 ```
 
+- `auto_size` removes the 860px limit of the graph and keeps it within the screen height. Handy for panel views.
 - The card is never wider than its dashboard column and is centered when narrower.
 - The flow graph scales into the space left by the title and history bar.
 - Below 700px card width the compact mobile view is used.

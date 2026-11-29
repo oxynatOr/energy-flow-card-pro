@@ -1049,7 +1049,21 @@ export class EnergyFlowCardEditor extends HTMLElement {
       });
       return this.field(t(key === 'width' ? 'ed_width' : 'ed_height', lang), el);
     };
-    return html('div', { class: 'stack' }, html('div', { class: 'row' }, input('width'), input('height')), error);
+    const auto = html('input', { type: 'checkbox' });
+    auto.checked = this.config.auto_size === true;
+    auto.addEventListener('change', () => {
+      if (auto.checked) this.config.auto_size = true;
+      else delete this.config.auto_size;
+      this.commit();
+      this.render();
+    });
+    return html(
+      'div',
+      { class: 'stack' },
+      html('label', { class: 'check' }, auto, t('ed_auto_size', lang)),
+      html('div', { class: 'row' }, input('width'), input('height')),
+      error,
+    );
   }
 
   private errorBox(message: string): HTMLElement {
