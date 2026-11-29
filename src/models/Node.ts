@@ -59,6 +59,8 @@ export interface NodeConfig extends Partial<Record<AdvancedField, string>> {
   min_soc?: number;
   /** Batterij: bovengrens van de laadtoestand in % (standaard 100) voor "tijd tot vol". */
   max_soc?: number;
+  /** Battery: icon per state of `mode_entity`, shown as a badge. */
+  mode_icons?: Record<string, string>;
   /** Interne markering voor een virtuele groep-node. */
   group_members?: string[];
 }

@@ -1,5 +1,5 @@
 import { sizeCss } from '../helpers/cardSize';
-import { entityStateText } from '../helpers/entityState';
+import { entityStateText, modeBadge } from '../helpers/entityState';
 import { ConfigError, ResolvedConfig, normalizeConfig } from '../config/CardConfig';
 import { demoReadings } from '../demo/DemoEngine';
 import { computeDiagnostics, highestSeverity, visibleDiagnosticSeverity, type DiagnosticItem, type DiagnosticReport } from '../helpers/diagnosticsHelper';
@@ -566,10 +566,9 @@ export class EnergyFlowCard extends HTMLElement {
       const reading = this.computed.readings.get(node.id);
       if (reading) {
         const view = describeNode(node, reading, ctx);
-        const mode = node.type === 'battery' && node.config.mode_entity && !cfg.demo && !this.replayActive
-          ? entityStateText(this._hass, node.config.mode_entity)
-          : undefined;
-        if (mode) view.subtitle = [view.subtitle, mode.length > 28 ? `${mode.slice(0, 27)}…` : mode].filter(Boolean).join(' · ');
+        if (node.type === 'battery' && node.config.mode_entity && !cfg.demo && !this.replayActive) {
+          view.mode = modeBadge(this._hass, node.config.mode_entity, node.config.mode_icons);
+        }
         if (node.groupMembers?.length) {
           const issues = node.groupMembers.flatMap((id) => this.computed?.diagnostics.byNode.get(id) ?? []);
           view.diagnostic = highestSeverity(issues);

@@ -236,6 +236,10 @@ function parseConfig(raw: unknown, language: string | undefined): ResolvedConfig
   for (const node of nodes) {
     const limit = node.config.warning_power as unknown;
     if (limit !== undefined && limit !== null && limit !== '' && node.role !== 'home') positiveNumber(limit, 0, `${node.name ?? node.id}.warning_power`);
+    const icons = node.config.mode_icons as unknown;
+    if (icons !== undefined && icons !== null && (!isRecord(icons) || Object.values(icons).some((v) => typeof v !== 'string'))) {
+      throw new ConfigError('err_object', { key: `${node.name ?? node.id}.mode_icons` });
+    }
     const cap = node.config.capacity_kwh as unknown;
     if (cap !== undefined && cap !== null && cap !== '') positiveNumber(cap, 0, `${node.name ?? node.id}.capacity_kwh`);
   }
