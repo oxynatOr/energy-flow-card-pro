@@ -91,7 +91,7 @@ export class EnergyFlowCard extends HTMLElement {
 
   /** Wordt door Home Assistant aangeroepen bij elke wijziging van de YAML. Gooit een ConfigError bij fouten. */
   setConfig(raw: unknown): void {
-    this.config = normalizeConfig(raw, this.language ?? documentLanguage()); // gooit bij ongeldige config; HA toont dan een foutkaart
+    this.config = normalizeConfig(raw, this.language ?? documentLanguage()); // throws on invalid config; HA then shows an error card
     this.rawConfig = raw;
     this.closePopup();
     this.history.clear();
@@ -120,7 +120,7 @@ export class EnergyFlowCard extends HTMLElement {
     // setConfig runs before hass, so fixed texts have to be rebuilt when the language changes.
     if (this.config && this.language !== previousLanguage) {
       if (this.config.demo) {
-        this.setConfig(this.rawConfig); // ook de namen van de demo-nodes zijn vertaald
+        this.setConfig(this.rawConfig); // the demo node names are translated too
       } else {
         this.closePopup();
         this.buildStructure();

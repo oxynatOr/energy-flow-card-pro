@@ -1,4 +1,4 @@
-/** Engels is de basistaal: deze sleutels moeten in elke taal bestaan. */
+/** English is the base language: these keys must exist in every language. */
 export const en = {
   home: "Home",
   grid: "Grid",

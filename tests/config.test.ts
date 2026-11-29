@@ -4,7 +4,7 @@ import { ConfigError, normalizeConfig as parseConfig } from '../src/config/CardC
 import { advancedFieldsFor, generateId } from '../src/models/Node';
 import { normalizeType } from '../src/types/NodeType';
 
-// Deze tests controleren de Nederlandse foutteksten en demonamen.
+// These tests check the Dutch error messages and demo names.
 const normalizeConfig = (raw: unknown) => parseConfig(raw, 'nl');
 
 describe('generateId', () => {

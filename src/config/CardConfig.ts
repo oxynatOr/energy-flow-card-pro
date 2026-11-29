@@ -156,7 +156,7 @@ export class ConfigError extends Error {
   }
 }
 
-/** Nodes voor de demo-modus als de gebruiker zelf geen nodes opgeeft. De id's zijn in elke taal gelijk. */
+/** Nodes for demo mode when the user defines none. The ids are the same in every language. */
 function demoNodes(language: string | undefined): NodeConfig[] {
   const node = (id: string, type: string, key: string, extra: Partial<NodeConfig> = {}): NodeConfig =>
     ({ id, name: t(key, language), type, ...extra });
@@ -188,8 +188,8 @@ function positiveNumber(value: unknown, fallback: number, key: string): number {
 }
 
 /**
- * Controleert de YAML-configuratie en maakt er Nodes, Connections en Layout van. Gooit een ConfigError bij fouten,
- * met een melding in `language`.
+ * Validates the YAML configuration and turns it into Nodes, Connections and Layout. Throws a ConfigError on errors,
+ * with a message in `language`.
  */
 export function normalizeConfig(raw: unknown, language: string | undefined = documentLanguage()): ResolvedConfig {
   try {
@@ -208,7 +208,7 @@ function parseConfig(raw: unknown, language: string | undefined): ResolvedConfig
     throw new ConfigError('err_list', { key: 'nodes' });
   }
   const list: unknown[] = Array.isArray(rawNodes) ? rawNodes : [];
-  // Eigen verbindingen of groepen bij de demo-nodes kunnen naar de oorspronkelijke (Nederlandse) namen verwijzen.
+  // Custom connections or groups on the demo nodes may refer to the original (Dutch) names.
   const demoLanguage = raw.connections || raw.groups ? 'nl' : language;
   const nodeInput = demo && list.length === 0 ? demoNodes(demoLanguage) : list;
 

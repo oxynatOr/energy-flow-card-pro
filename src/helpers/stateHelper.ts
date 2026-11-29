@@ -101,7 +101,7 @@ export function formatPercent(value: number): string {
   return `${Math.round(value)}%`;
 }
 
-/** Rondt af op hooguit `decimals` decimalen, met het decimaalteken van de taal (zonder duizendtalscheiding). */
+/** Rounds to at most `decimals` decimals, using the language's decimal separator (no thousands separator). */
 export function formatNumber(value: number, decimals: number, language?: string): string {
   const factor = 10 ** decimals;
   const rounded = Math.round(value * factor) / factor;
