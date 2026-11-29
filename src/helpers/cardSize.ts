@@ -1,6 +1,8 @@
 /** Optional card dimensions from the configuration. */
 
 const MIN_HEIGHT_PX = 300;
+/** Room kept for the dashboard header, card title and history bar when the graph is sized automatically. */
+const SCREEN_RESERVE_PX = 220;
 
 export type Dimension = 'width' | 'height';
 
@@ -25,12 +27,14 @@ export function parseDimension(value: unknown, dimension: Dimension): string | u
 }
 
 /** CSS for the card's shadow root. Only pass values returned by `parseDimension`. */
-export function sizeCss(width?: string, height?: string): string {
+export function sizeCss(width?: string, height?: string, autoSize = false): string {
   const host: string[] = [];
   if (width) host.push(`width: ${width} !important; max-width: 100%; margin-inline: auto;`);
   if (height) host.push(`height: ${height} !important; min-height: ${MIN_HEIGHT_PX}px;`);
-  if (!host.length) return '';
-  const rules = [`:host { ${host.join(' ')} }`];
-  if (width) rules.push('.flow { max-width: none; }');
+  const rules = host.length ? [`:host { ${host.join(' ')} }`] : [];
+  const flow: string[] = [];
+  if (width || autoSize) flow.push('max-width: none;');
+  if (autoSize && !height) flow.push(`max-height: max(${MIN_HEIGHT_PX}px, calc(100vh - ${SCREEN_RESERVE_PX}px));`);
+  if (flow.length) rules.push(`.flow { ${flow.join(' ')} }`);
   return rules.join('\n');
 }

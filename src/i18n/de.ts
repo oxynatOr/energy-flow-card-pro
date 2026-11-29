@@ -133,6 +133,7 @@ export const de: Messages = {
   ed_layout_straight: 'Gerade: von oben nach unten',
   ed_width: 'Breite',
   ed_height: 'Höhe',
+  ed_auto_size: 'Größe automatisch anpassen',
   ed_size_auto: 'automatisch',
   ed_colors: 'Farben',
   ed_colors_hint: 'Wähle pro Energieart aus festen, gut lesbaren Farben. Lass „Standard“, wenn du nichts ändern möchtest.',

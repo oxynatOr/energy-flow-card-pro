@@ -4,6 +4,7 @@
 
 ### Added
 - Optional `width` and `height` for the card, also in the visual editor.
+- `auto_size` (checkbox in the visual editor) scales the graph to the available space.
 - The card fills a fixed container height (sections dashboard **Layout** tab) by scaling the graph instead of overflowing.
 - **German** translation of the card, popups and visual editor.
 - Configuration error messages, demo device names, color names and the card picker description are translated (errors were Dutch only).

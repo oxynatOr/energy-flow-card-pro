@@ -37,6 +37,14 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-11-29: automatisch schalen (`auto_size`)
+
+- **Branch:** `feat/card-size`, alleen lokaal: niet gepusht, geen PR. **Versie:** 1.1.0 (niet verhoogd).
+- **Doel:** op verzoek van de gebruiker de grafiek met de beschikbare ruimte laten meegroeien, instelbaar in de editor. Standaard uit.
+- **Gewijzigde bestanden:** `src/helpers/cardSize.ts`, `src/config/CardConfig.ts`, `src/card/EnergyFlowCard.ts`, `src/editor/EnergyFlowCardEditor.ts`, `src/i18n/{en,nl,de}.ts`, `tests/cardSize.test.ts`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`.
+- **Tests/build (Docker):** `npm run check` geslaagd, 206 tests / 0 mislukt; afmetingen gemeten in headless Chromium met demodata. **Niet** in Home Assistant getest.
+- **Vervolgstap:** in Home Assistant (paneelweergave) controleren.
+
 ### 2026-11-29: instelbare breedte en hoogte
 
 - **Branch:** `feat/card-size` (bovenop `feat/i18n-de`), alleen lokaal: niet gepusht, geen PR. **Versie:** 1.1.0 (niet verhoogd).

@@ -33,3 +33,11 @@ test('size css targets the host and keeps limits', () => {
   assert.equal(sizeCss('600px', undefined), ':host { width: 600px !important; max-width: 100%; margin-inline: auto; }\n.flow { max-width: none; }');
   assert.equal(sizeCss(undefined, '400px'), ':host { height: 400px !important; min-height: 300px; }');
 });
+
+test('auto_size lets the graph grow, limited to the screen height', () => {
+  assert.equal(normalizeConfig({ demo: true }, 'en').autoSize, false);
+  assert.equal(normalizeConfig({ demo: true, auto_size: true }, 'en').autoSize, true);
+  assert.equal(sizeCss(undefined, undefined, true), '.flow { max-width: none; max-height: max(300px, calc(100vh - 220px)); }');
+  // An explicit height wins: the graph then fills that height.
+  assert.equal(sizeCss(undefined, '400px', true), ':host { height: 400px !important; min-height: 300px; }\n.flow { max-width: none; }');
+});

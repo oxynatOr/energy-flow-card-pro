@@ -132,6 +132,7 @@ export const en = {
   ed_layout_straight: "Straight: top to bottom",
   ed_width: 'Width',
   ed_height: 'Height',
+  ed_auto_size: 'Scale automatically to the available space',
   ed_size_auto: 'automatic',
   ed_colors: "Colors",
   ed_colors_hint: "Choose from a fixed set of readable colors for each energy type. Keep Default if you do not need an override.",
