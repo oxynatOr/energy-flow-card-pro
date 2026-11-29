@@ -37,6 +37,14 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-11-30: omgebroken rijen verspringen
+
+- **Branch:** `feat/card-size`, alleen lokaal: niet gepusht, geen PR. **Versie:** 1.1.0 (niet verhoogd).
+- **Doel:** de lijn naar een apparaat op een lagere rij liep achter het apparaat erboven en leek daardoor een onderverbruiker. Rijen verspringen nu; maximaal drie rijen (voorheen maximaal vijf per rij zonder rijlimiet). Backup-apparaten in rijen van drie zijn niet aangepast.
+- **Gewijzigde bestanden:** `src/layout/AutoLayout.ts`, `tests/layout.test.ts`, `CHANGELOG.md`, `PROJECT_STATUS.md`.
+- **Tests/build (Docker):** `npm run check` geslaagd, 214 tests / 0 mislukt; resultaat bekeken in headless Chromium met testwaarden. **Niet** in Home Assistant getest.
+- **Vervolgstap:** in Home Assistant controleren.
+
 ### 2026-11-30: rustiger gedeelde verbindingslijnen
 
 - **Branch:** `feat/card-size`, alleen lokaal: niet gepusht, geen PR. **Versie:** 1.1.0 (niet verhoogd).
