@@ -149,6 +149,7 @@ nodes:
   - name: Battery
     type: battery
     power_entity: sensor.battery_power
+    min_soc_entity: number.battery_min_soc  # lower limit for "time to empty"; wins over min_soc
     mode_entity: sensor.ess_mode   # icon badge on the battery, full text on hover and in the popup
     mode_icons:                    # optional; state (raw or translated) -> icon, otherwise mdi:cog-outline
       "Keep batteries charged": mdi:battery-lock

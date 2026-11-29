@@ -79,7 +79,9 @@ export function readNode(node: EnergyNode, hass: Hass | undefined): NodeReading 
   };
   if (cfg.soc_entity) reading.soc = readNumber(hass, cfg.soc_entity);
   if (node.type === 'battery') {
-    const minutes = batteryMinutesToTarget(watts, reading.soc?.value ?? null, cfg);
+    // A live limit from Home Assistant wins over the fixed number; fall back if it has no usable value.
+    const liveMin = cfg.min_soc_entity ? readNumber(hass, cfg.min_soc_entity).value : null;
+    const minutes = batteryMinutesToTarget(watts, reading.soc?.value ?? null, liveMin === null ? cfg : { ...cfg, min_soc: liveMin });
     if (minutes !== null) reading.minutesToTarget = minutes;
   }
   return reading;

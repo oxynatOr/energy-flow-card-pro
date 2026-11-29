@@ -12,6 +12,7 @@ export type AdvancedField =
   | 'production_entity'
   | 'soc_entity'
   | 'mode_entity'
+  | 'min_soc_entity'
   | 'charge_power_entity'
   | 'discharge_power_entity'
   | 'voltage_entity'
@@ -115,6 +116,7 @@ export function advancedFieldsFor(type: NodeType): AdvancedField[] {
       return [
         'soc_entity',
         'mode_entity',
+        'min_soc_entity',
         'charge_power_entity',
         'discharge_power_entity',
         'voltage_entity',

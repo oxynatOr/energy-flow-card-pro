@@ -133,6 +133,7 @@ export const de: Messages = {
   ed_layout_straight: 'Gerade: von oben nach unten',
   ed_width: 'Breite',
   ed_height: 'Höhe',
+  min_soc: 'Mindest-Ladestand',
   mode: 'Modus',
   ed_stale_minutes: 'Warnen, wenn sich ein Sensor nicht ändert (Minuten, 0 = aus)',
   ed_auto_size: 'Größe automatisch anpassen',
