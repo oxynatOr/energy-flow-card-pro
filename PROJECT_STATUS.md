@@ -37,6 +37,16 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-11-29: instelbare breedte en hoogte
+
+- **Branch:** `feat/card-size` (bovenop `feat/i18n-de`), alleen lokaal: niet gepusht, geen PR. **Versie:** 1.1.0 (niet verhoogd).
+- **Doel:** optionele `width` (px, %) en `height` (px, vh; minimaal 300px); de kaart vult een vaste containerhoogte.
+- **Nieuwe bestanden:** `src/helpers/cardSize.ts`, `tests/cardSize.test.ts`.
+- **Gewijzigde bestanden:** `src/config/CardConfig.ts`, `src/card/{EnergyFlowCard,styles}.ts`, `src/editor/EnergyFlowCardEditor.ts`, `src/i18n/{en,nl,de}.ts`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`.
+- **Behoudscontrole:** zonder `width`/`height` bij automatische containerhoogte dezelfde afmetingen als voorheen (gemeten in headless Chromium bij 420, 900 en 1400px). Zichtbaar anders: in een container met vaste hoogte schaalt de grafiek nu mee in plaats van erbuiten te lopen. `dist/` niet opnieuw gebouwd.
+- **Tests/build (Docker):** `npm run check` geslaagd, 205 tests / 0 mislukt. Afmetingen gemeten in headless Chromium met demodata. **Niet** in Home Assistant getest; editorvelden niet in een browser bediend.
+- **Vervolgstap:** in Home Assistant testen (masonry, secties, paneel, mobiel).
+
 ### 2026-11-29: Engelse commentaren naar de fork gepusht
 
 - **Branches:** `fix/review-findings` (`ab52a3c`) en `feat/i18n-de` (`dd347e4` plus deze statusregel) in `oxynatOr/energy-flow-card-pro`. **Versie:** 1.1.0 (niet verhoogd).

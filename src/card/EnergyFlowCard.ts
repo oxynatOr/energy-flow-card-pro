@@ -1,3 +1,4 @@
+import { sizeCss } from '../helpers/cardSize';
 import { ConfigError, ResolvedConfig, normalizeConfig } from '../config/CardConfig';
 import { demoReadings } from '../demo/DemoEngine';
 import { computeDiagnostics, highestSeverity, visibleDiagnosticSeverity, type DiagnosticItem, type DiagnosticReport } from '../helpers/diagnosticsHelper';
@@ -262,7 +263,7 @@ export class EnergyFlowCard extends HTMLElement {
     }
 
     card.append(this.popup.el);
-    root.replaceChildren(html('style', {}, styles), card);
+    root.replaceChildren(html('style', {}, `${styles}\n${sizeCss(cfg?.width, cfg?.height)}`), card);
   }
 
   private buildPriceBadge(cfg: ResolvedConfig): HTMLElement {

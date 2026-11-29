@@ -3,6 +3,8 @@
 ## [Unreleased]
 
 ### Added
+- Optional `width` and `height` for the card, also in the visual editor.
+- The card fills a fixed container height (sections dashboard **Layout** tab) by scaling the graph instead of overflowing.
 - **German** translation of the card, popups and visual editor.
 - Configuration error messages, demo device names, color names and the card picker description are translated (errors were Dutch only).
 - Power and gas values use the decimal separator of the Home Assistant language.

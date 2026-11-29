@@ -1,3 +1,4 @@
+import { DIMENSION_UNITS, parseDimension, type Dimension } from '../helpers/cardSize';
 import { CardConfig, ColorConfig, DeviceGroupConfig, PricingConfig, ResolvedConfig, normalizeConfig } from '../config/CardConfig';
 import { hassLanguage, t } from '../helpers/i18n';
 import { emittableConfig, removeFromGroups, replaceNameReferences } from '../helpers/editorConfig';
@@ -1019,11 +1020,36 @@ export class EnergyFlowCardEditor extends HTMLElement {
       { class: 'stack' },
       html('p', { class: 'hint' }, t('ed_preview_hint', lang)),
       this.field(t('ed_layout', lang), layoutSelect),
+      this.renderSize(),
       this.renderColors(),
       card,
       html('label', { class: 'check' }, historyBar, t('ed_show_history_bar', lang)),
       html('label', { class: 'check' }, demo, t('ed_demo', lang)),
     );
+  }
+
+  private renderSize(): HTMLElement {
+    const lang = this.uiLang;
+    const error = html('div', { class: 'error' });
+    error.hidden = true;
+    const input = (key: Dimension) => {
+      const el = html('input', { type: 'text', value: String(this.config[key] ?? ''), placeholder: t('ed_size_auto', lang) });
+      el.addEventListener('change', () => {
+        const value = el.value.trim();
+        // Invalid input is not stored, otherwise the whole preview step would turn into an error.
+        if (parseDimension(value, key) === null) {
+          error.textContent = t('err_dimension', lang, { key, units: DIMENSION_UNITS[key].join(', ') });
+          error.hidden = false;
+          return;
+        }
+        if (!value) delete this.config[key];
+        else this.config[key] = Number.isFinite(Number(value)) ? Number(value) : value;
+        this.commit();
+        this.render();
+      });
+      return this.field(t(key === 'width' ? 'ed_width' : 'ed_height', lang), el);
+    };
+    return html('div', { class: 'stack' }, html('div', { class: 'row' }, input('width'), input('height')), error);
   }
 
   private errorBox(message: string): HTMLElement {
