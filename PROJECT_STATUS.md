@@ -37,6 +37,16 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-11-29: meertaligheid, Duits toegevoegd
+
+- **Branch:** `feat/i18n-de` (bovenop `fix/review-findings`), alleen lokaal: niet gepusht, geen PR. **Versie:** 1.1.0 (niet verhoogd).
+- **Doel:** één bestand per taal (EN, NL, DE), vaste teksten en configuratiefouten vertalen, decimaalteken volgens de taal.
+- **Nieuwe bestanden:** `src/i18n/{en,nl,de}.ts`.
+- **Gewijzigde bestanden:** `src/helpers/{i18n,stateHelper,energyPrefsHelper}.ts`, `src/config/CardConfig.ts`, `src/card/EnergyFlowCard.ts`, `src/editor/EnergyFlowCardEditor.ts`, `src/renderer/{NodeRenderer,PopupRenderer}.ts`, `src/index.ts`, `tests/{i18n,config}.test.ts`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`.
+- **Behoudscontrole:** YAML-sleutels en type-aliassen ongewijzigd. Demo-nodes houden dezelfde id's; demo met eigen `connections` of `groups` houdt de Nederlandse namen. Zichtbaar anders: demonamen en foutmeldingen volgen de taal (Engels als onbekend). `dist/` niet opnieuw gebouwd.
+- **Tests/build (Docker `node:22`):** `npm run check` geslaagd, 201 tests / 0 mislukt, build 183,9 kB. **Niet** visueel in een browser en **niet** in Home Assistant getest. Duitse teksten niet door een tweede persoon nagelezen.
+- **Vervolgstap:** in Home Assistant met Duitse taal controleren (tekstlengtes), daarna eventueel pushen en een PR openen.
+
 ### 2026-11-29: codereview – fouten hersteld
 
 - **Branch:** `fix/review-findings` (vanaf `main` `3245319`), alleen lokaal: niet gepusht, geen PR. **Versie:** 1.1.0 (niet verhoogd).

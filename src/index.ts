@@ -1,5 +1,6 @@
 import { EnergyFlowCard } from './card/EnergyFlowCard';
 import { EnergyFlowCardEditor } from './editor/EnergyFlowCardEditor';
+import { documentLanguage, t } from './helpers/i18n';
 
 declare global {
   interface Window {
@@ -15,7 +16,7 @@ if (!window.customCards.some((c) => c.type === 'energy-flow-card-pro')) {
   window.customCards.push({
     type: 'energy-flow-card-pro',
     name: 'Energy Flow Card Pro',
-    description: 'Geavanceerde realtime energieflow, historie, groepen en prijsinformatie voor Home Assistant.',
+    description: t('card_description', documentLanguage()),
     preview: true,
   });
 }

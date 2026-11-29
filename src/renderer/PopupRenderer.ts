@@ -122,8 +122,8 @@ const W = 320;
 const H = 128;
 const PAD = { l: 6, r: 6, t: 20, b: 20 };
 
-function signed(watts: number, format: PowerFormat): string {
-  return `${watts < 0 ? '−' : ''}${formatPower(watts, format)}`;
+function signed(watts: number, format: PowerFormat, language?: string): string {
+  return `${watts < 0 ? '−' : ''}${formatPower(watts, format, language)}`;
 }
 
 function clock(ms: number, language?: string): string {
@@ -236,17 +236,17 @@ function attachInspector(
 
     const lines: string[] = [clock(anchor.t, language)];
     if (series.length === 1) {
-      lines.push(signed(anchor.v, format));
+      lines.push(signed(anchor.v, format, language));
     } else {
       let total = 0;
       let totalCount = 0;
       chosen.forEach((point, index) => {
         if (!point) return;
-        lines.push(`${series[index]?.label ?? `L${index + 1}`}  ${signed(point.v, format)}`);
+        lines.push(`${series[index]?.label ?? `L${index + 1}`}  ${signed(point.v, format, language)}`);
         total += point.v;
         totalCount++;
       });
-      if (totalCount > 0) lines.push(`${t('total_power', language)}  ${signed(total, format)}`);
+      if (totalCount > 0) lines.push(`${t('total_power', language)}  ${signed(total, format, language)}`);
     }
 
     const lineHeight = 13;
@@ -362,12 +362,12 @@ export function buildGraph(
     svg('line', { class: 'zero', x1: PAD.l, x2: W - PAD.r, y1: y0.toFixed(1), y2: y0.toFixed(1) }),
     svg('path', { class: 'area', d: area }),
     svg('path', { class: 'trace', d: line, fill: 'none' }),
-    svg('text', { class: 'axis', x: PAD.l, y: 12 }, `${t('maximum', language)} ${signed(maxV, format)}`),
+    svg('text', { class: 'axis', x: PAD.l, y: 12 }, `${t('maximum', language)} ${signed(maxV, format, language)}`),
     svg('text', { class: 'axis', x: PAD.l, y: H - 5 }, clock(start, language)),
     svg('text', { class: 'axis', x: W - PAD.r, y: H - 5, 'text-anchor': 'end' }, clock(end, language)),
   );
   if (minV < 0) {
-    root.append(svg('text', { class: 'axis', x: W - PAD.r, y: 12, 'text-anchor': 'end' }, `${t('minimum', language)} ${signed(minV, format)}`));
+    root.append(svg('text', { class: 'axis', x: W - PAD.r, y: 12, 'text-anchor': 'end' }, `${t('minimum', language)} ${signed(minV, format, language)}`));
   }
   attachInspector(root, start, end, [{ points }], format, language, inspector);
   return root;
@@ -399,11 +399,11 @@ export function buildPhaseGraph(
   const root = svg('svg', { class: 'graph phase-graph interactive-graph', viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `${t('last_24h', language)} L1 L2 L3` });
   root.append(
     svg('line', { class: 'zero', x1: PAD.l, x2: W - PAD.r, y1: y0.toFixed(1), y2: y0.toFixed(1) }),
-    svg('text', { class: 'axis', x: PAD.l, y: 12 }, `${t('maximum', language)} ${signed(maxV, format)}`),
+    svg('text', { class: 'axis', x: PAD.l, y: 12 }, `${t('maximum', language)} ${signed(maxV, format, language)}`),
     svg('text', { class: 'axis', x: PAD.l, y: H - 5 }, clock(start, language)),
     svg('text', { class: 'axis', x: W - PAD.r, y: H - 5, 'text-anchor': 'end' }, clock(end, language)),
   );
-  if (minV < 0) root.append(svg('text', { class: 'axis', x: W - PAD.r, y: 12, 'text-anchor': 'end' }, `${t('minimum', language)} ${signed(minV, format)}`));
+  if (minV < 0) root.append(svg('text', { class: 'axis', x: W - PAD.r, y: 12, 'text-anchor': 'end' }, `${t('minimum', language)} ${signed(minV, format, language)}`));
 
   for (const item of ready) {
     const line = item.history.points.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(p.t).toFixed(1)} ${y(p.v).toFixed(1)}`).join(' ');

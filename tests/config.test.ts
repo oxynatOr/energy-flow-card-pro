@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, it, test } from 'node:test';
-import { ConfigError, normalizeConfig } from '../src/config/CardConfig';
+import { ConfigError, normalizeConfig as parseConfig } from '../src/config/CardConfig';
 import { advancedFieldsFor, generateId } from '../src/models/Node';
 import { normalizeType } from '../src/types/NodeType';
+
+// Deze tests controleren de Nederlandse foutteksten en demonamen.
+const normalizeConfig = (raw: unknown) => parseConfig(raw, 'nl');
 
 describe('generateId', () => {
   it('maakt een leesbare id uit een naam', () => {

@@ -177,7 +177,7 @@ export class EnergyFlowCardEditor extends HTMLElement {
 
   private resolve(): ResolvedConfig | string {
     try {
-      return normalizeConfig(emittableConfig(this.config, this.draftGroups));
+      return normalizeConfig(emittableConfig(this.config, this.draftGroups), this.uiLang);
     } catch (err) {
       return err instanceof Error ? err.message : String(err);
     }
@@ -877,23 +877,22 @@ export class EnergyFlowCardEditor extends HTMLElement {
       ['solar', 'color_solar'], ['grid', 'color_grid'], ['battery', 'color_battery'], ['home', 'color_home'],
       ['consumer', 'color_consumer'], ['ev', 'color_ev'], ['backup', 'color_backup'], ['generator', 'color_generator'], ['producer', 'color_producer'], ['gas', 'color_gas'],
     ];
-    const isNl = lang === 'nl';
     // Beperkte, vaste palette: genoeg keuze zonder vrije kleurkiezer of onoverzichtelijke selectvelden.
     const presets = [
-      ['#ef5350', isNl ? 'Rood' : 'Red'],
-      ['#ec407a', isNl ? 'Roze' : 'Pink'],
-      ['#ab47bc', isNl ? 'Paars' : 'Purple'],
-      ['#7e57c2', isNl ? 'Violet' : 'Violet'],
-      ['#5c6bc0', isNl ? 'Indigo' : 'Indigo'],
-      ['#42a5f5', isNl ? 'Blauw' : 'Blue'],
-      ['#29b6f6', isNl ? 'Lichtblauw' : 'Light blue'],
-      ['#26c6da', isNl ? 'Cyaan' : 'Cyan'],
-      ['#26a69a', isNl ? 'Turkoois' : 'Teal'],
-      ['#66bb6a', isNl ? 'Groen' : 'Green'],
-      ['#9ccc65', isNl ? 'Lichtgroen' : 'Light green'],
-      ['#ffca28', isNl ? 'Geel' : 'Yellow'],
-      ['#ffa726', isNl ? 'Oranje' : 'Orange'],
-      ['#9e9e9e', isNl ? 'Grijs' : 'Grey'],
+      ['#ef5350', t('color_red', lang)],
+      ['#ec407a', t('color_pink', lang)],
+      ['#ab47bc', t('color_purple', lang)],
+      ['#7e57c2', t('color_violet', lang)],
+      ['#5c6bc0', t('color_indigo', lang)],
+      ['#42a5f5', t('color_blue', lang)],
+      ['#29b6f6', t('color_light_blue', lang)],
+      ['#26c6da', t('color_cyan', lang)],
+      ['#26a69a', t('color_teal', lang)],
+      ['#66bb6a', t('color_green', lang)],
+      ['#9ccc65', t('color_light_green', lang)],
+      ['#ffca28', t('color_yellow', lang)],
+      ['#ffa726', t('color_orange', lang)],
+      ['#9e9e9e', t('color_grey', lang)],
     ] as const;
     const grid = html('div', { class: 'color-grid' });
 
@@ -920,8 +919,8 @@ export class EnergyFlowCardEditor extends HTMLElement {
         class: `color-dot default${!current || currentValue === defaults[key].toLowerCase() ? ' selected' : ''}`,
         type: 'button', role: 'radio',
         'aria-checked': !current || currentValue === defaults[key].toLowerCase() ? 'true' : 'false',
-        'aria-label': `${t(labelKey, lang)} – ${isNl ? 'Standaard' : 'Default'}`,
-        title: isNl ? 'Standaardkleur' : 'Default color',
+        'aria-label': `${t(labelKey, lang)} – ${t('color_default', lang)}`,
+        title: t('color_default_title', lang),
         style: `--default-color:${defaults[key]}`,
       });
       defaultButton.addEventListener('click', () => setColor(key));
@@ -942,8 +941,8 @@ export class EnergyFlowCardEditor extends HTMLElement {
       if (current && currentValue !== defaults[key].toLowerCase() && !presets.some(([value]) => value.toLowerCase() === currentValue)) {
         const legacy = html('button', {
           class: 'color-dot legacy selected', type: 'button', role: 'radio', 'aria-checked': 'true',
-          'aria-label': `${t(labelKey, lang)} – ${isNl ? 'Bestaande aangepaste kleur' : 'Existing custom color'}`,
-          title: isNl ? 'Bestaande aangepaste kleur' : 'Existing custom color', style: `background:${current}`,
+          'aria-label': `${t(labelKey, lang)} – ${t('color_custom_existing', lang)}`,
+          title: t('color_custom_existing', lang), style: `background:${current}`,
         });
         palette.append(legacy);
       }

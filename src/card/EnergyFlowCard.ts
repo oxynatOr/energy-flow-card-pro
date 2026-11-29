@@ -11,13 +11,13 @@ import {
 import { HistoryPoint, bucketize, fetchHistoryBatch } from '../helpers/historyHelper';
 import { nearestHistoryPoint, replayRange } from '../helpers/replayHelper';
 import { buildMobileFocusGraph, countFocusableDescendants, hasFocusableChildren } from '../helpers/mobileFocusHelper';
-import { hassLanguage, t } from '../helpers/i18n';
+import { documentLanguage, hassLanguage, t } from '../helpers/i18n';
 import { deriveL1History, deriveL1Power } from '../helpers/phaseHelper';
 import { currentGridRate, fetchTodayGridFinancials, formatCurrency, formatPrice, readPrices } from '../helpers/pricingHelper';
 import { cheapestWindow, forecastWindow, parsePriceForecast } from '../helpers/priceForecastHelper';
 import { demoEnergyStats, fetchEnergyStats, type EnergyStats, type EnergyStatsPeriod } from '../helpers/energyStatsHelper';
 import { applyGroupReadings, buildDisplayGraph } from '../helpers/groupHelper';
-import { formatPower, parsePower } from '../helpers/stateHelper';
+import { formatNumber, formatPower, parsePower } from '../helpers/stateHelper';
 import { HOME_RADIUS, NODE_RADIUS, computeLayout } from '../layout/AutoLayout';
 import type { Connection } from '../models/Connection';
 import { EnergyNode, advancedFieldsFor, fieldLabelKey } from '../models/Node';
@@ -45,6 +45,7 @@ interface Computed {
 
 export class EnergyFlowCard extends HTMLElement {
   private config?: ResolvedConfig;
+  private rawConfig?: unknown;
   private _hass?: Hass;
   private nodeEls = new Map<string, NodeElement>();
   private displayNodes: EnergyNode[] = [];
@@ -90,7 +91,8 @@ export class EnergyFlowCard extends HTMLElement {
 
   /** Wordt door Home Assistant aangeroepen bij elke wijziging van de YAML. Gooit een ConfigError bij fouten. */
   setConfig(raw: unknown): void {
-    this.config = normalizeConfig(raw); // gooit bij ongeldige config; HA toont dan een foutkaart
+    this.config = normalizeConfig(raw, this.language ?? documentLanguage()); // gooit bij ongeldige config; HA toont dan een foutkaart
+    this.rawConfig = raw;
     this.closePopup();
     this.history.clear();
     this.phaseHistory.clear();
@@ -117,9 +119,13 @@ export class EnergyFlowCard extends HTMLElement {
     this._hass = hass;
     // setConfig komt vóór hass; vaste teksten moeten daarom bij een taalwissel opnieuw opgebouwd worden.
     if (this.config && this.language !== previousLanguage) {
-      this.closePopup();
-      this.buildStructure();
-      this.update();
+      if (this.config.demo) {
+        this.setConfig(this.rawConfig); // ook de namen van de demo-nodes zijn vertaald
+      } else {
+        this.closePopup();
+        this.buildStructure();
+        this.update();
+      }
     }
     if (!this.config?.demo) {
       this.scheduleUpdate();
@@ -632,7 +638,7 @@ export class EnergyFlowCard extends HTMLElement {
     if (entity.state === 'unknown') return '?';
     const unit = typeof entity.attributes.unit_of_measurement === 'string' ? ` ${entity.attributes.unit_of_measurement}` : '';
     const n = parsePower(entity.state);
-    return `${n !== null ? Math.round(n * 100) / 100 : entity.state}${unit}`;
+    return `${n !== null ? formatNumber(Math.round(n * 100) / 100, 2, this.language) : entity.state}${unit}`;
   }
 
   private popupModel(nodeId: string): PopupModel | undefined {
@@ -660,7 +666,7 @@ export class EnergyFlowCard extends HTMLElement {
         const member = cfg.nodes.find((n) => n.id === memberId);
         const memberReading = this.computed?.readings.get(memberId);
         if (!member) continue;
-        const value = memberReading?.watts === null || memberReading?.watts === undefined ? '?' : formatPower(memberReading.watts, cfg.powerFormat);
+        const value = memberReading?.watts === null || memberReading?.watts === undefined ? '?' : formatPower(memberReading.watts, cfg.powerFormat, lang);
         rows.push({ label: member.name ?? member.id, value });
       }
     }
@@ -674,7 +680,7 @@ export class EnergyFlowCard extends HTMLElement {
       }
       if (node.type === 'grid' && !node.config.phase_l1_power_entity) {
         const l1 = this.derivedLiveL1(node, reading.watts);
-        if (l1 !== null) rows.push({ label: t('phase_l1_power_calculated', lang), value: `${l1 < 0 ? '−' : ''}${formatPower(l1, cfg.powerFormat)}` });
+        if (l1 !== null) rows.push({ label: t('phase_l1_power_calculated', lang), value: `${l1 < 0 ? '−' : ''}${formatPower(l1, cfg.powerFormat, lang)}` });
       }
       for (const extra of node.config.entities ?? []) {
         const friendly = this._hass?.states[extra.entity]?.attributes.friendly_name;
@@ -709,9 +715,9 @@ export class EnergyFlowCard extends HTMLElement {
       const peak = history.points.reduce((best, point) => Math.abs(point.v) > Math.abs(best.v) ? point : best, history.points[0]!);
       const avg = history.points.reduce((sum, point) => sum + point.v, 0) / history.points.length;
       rows.unshift(
-        { label: t(node.type === 'gas' ? 'peak_flow' : 'peak_power', lang), value: `${peak.v < 0 ? '−' : ''}${formatPower(peak.v, node.type === 'gas' ? 'gas' : cfg.powerFormat)}` },
+        { label: t(node.type === 'gas' ? 'peak_flow' : 'peak_power', lang), value: `${peak.v < 0 ? '−' : ''}${formatPower(peak.v, node.type === 'gas' ? 'gas' : cfg.powerFormat, lang)}` },
         { label: t('peak_time', lang), value: new Date(peak.t).toLocaleTimeString(lang || undefined, { hour: '2-digit', minute: '2-digit' }) },
-        { label: t(node.type === 'gas' ? 'average_flow' : 'average_power', lang), value: `${avg < 0 ? '−' : ''}${formatPower(avg, node.type === 'gas' ? 'gas' : cfg.powerFormat)}` },
+        { label: t(node.type === 'gas' ? 'average_flow' : 'average_power', lang), value: `${avg < 0 ? '−' : ''}${formatPower(avg, node.type === 'gas' ? 'gas' : cfg.powerFormat, lang)}` },
       );
     }
 
@@ -866,7 +872,7 @@ export class EnergyFlowCard extends HTMLElement {
         : item.minutes !== undefined
           ? `${Math.round(item.minutes)} ${t('minutes_short', lang)}`
           : item.watts !== undefined
-            ? `${item.watts < 0 ? '−' : ''}${formatPower(item.watts, this.config!.powerFormat)}`
+            ? `${item.watts < 0 ? '−' : ''}${formatPower(item.watts, this.config!.powerFormat, lang)}`
             : item.detail ?? t('diag_attention', lang),
     }));
 
@@ -874,7 +880,7 @@ export class EnergyFlowCard extends HTMLElement {
       const watts = report.unmeteredConsumptionWatts;
       rows.push({
         label: t(watts >= 0 ? 'diag_unmetered_consumption' : 'diag_consumers_over_home', lang),
-        value: `${watts < 0 ? '−' : ''}${formatPower(watts, this.config!.powerFormat)}`,
+        value: `${watts < 0 ? '−' : ''}${formatPower(watts, this.config!.powerFormat, lang)}`,
       });
     }
 

@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Added
+- **German** translation of the card, popups and visual editor.
+- Configuration error messages, demo device names, color names and the card picker description are translated (errors were Dutch only).
+- Power and gas values use the decimal separator of the Home Assistant language.
+
+### Changed
+- Translations moved to one file per language in `src/i18n/`.
+
 ### Fixed
 - Statistics: Wh and MWh counters were converted twice for the part since the last statistics interval, giving wrong (for MWh: absurdly high) today/week/month figures.
 - A counter that dips slightly (rounding) is no longer treated as a meter reset; only a drop of more than 10% is.

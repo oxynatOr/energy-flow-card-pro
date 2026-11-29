@@ -3,6 +3,7 @@ import type { Connection, ConnectionConfig } from '../models/Connection';
 import { createNode, generateId } from '../models/Node';
 import type { EnergyNode, NodeConfig } from '../models/Node';
 import type { Point } from '../layout/AutoLayout';
+import { documentLanguage, t } from '../helpers/i18n';
 import type { PowerFormat } from '../helpers/stateHelper';
 import { NODE_TYPES, normalizeType } from '../types/NodeType';
 import type { NodeType } from '../types/NodeType';
@@ -145,26 +146,34 @@ export interface ResolvedConfig {
 }
 
 export class ConfigError extends Error {
-  constructor(message: string) {
-    super(message);
+  constructor(
+    readonly key: string,
+    readonly params?: Record<string, string | number>,
+    language?: string,
+  ) {
+    super(t(key, language, params));
     this.name = 'ConfigError';
   }
 }
 
-/** Nodes voor de demo-modus als de gebruiker zelf geen nodes opgeeft. */
-const DEMO_NODES: NodeConfig[] = [
-  { name: 'Net', type: 'grid' },
-  { name: 'Zonnepanelen', type: 'solar' },
-  { name: 'Batterij', type: 'battery', capacity_kwh: 10 },
-  { name: 'Laadpaal', type: 'ev_charger' },
-  { name: 'Warmtepomp', type: 'heat_pump' },
-  { name: 'Bureau', type: 'consumer' },
-  { name: 'Computer', type: 'consumer', connected_to: 'Bureau' },
-  { name: '3D-printer', type: 'consumer', connected_to: 'Bureau' },
-  { name: 'Backup', type: 'backup' },
-  { name: 'Server', type: 'consumer', connected_to: 'Backup' },
-  { name: 'Gas', type: 'gas' },
-];
+/** Nodes voor de demo-modus als de gebruiker zelf geen nodes opgeeft. De id's zijn in elke taal gelijk. */
+function demoNodes(language: string | undefined): NodeConfig[] {
+  const node = (id: string, type: string, key: string, extra: Partial<NodeConfig> = {}): NodeConfig =>
+    ({ id, name: t(key, language), type, ...extra });
+  return [
+    node('net', 'grid', 'grid'),
+    node('zonnepanelen', 'solar', 'type_solar'),
+    node('batterij', 'battery', 'battery', { capacity_kwh: 10 }),
+    node('laadpaal', 'ev_charger', 'type_ev_charger'),
+    node('warmtepomp', 'heat_pump', 'type_heat_pump'),
+    node('bureau', 'consumer', 'demo_desk'),
+    node('computer', 'consumer', 'demo_computer', { connected_to: 'bureau' }),
+    node('3d_printer', 'consumer', 'demo_printer', { connected_to: 'bureau' }),
+    node('backup', 'backup', 'type_backup'),
+    node('server', 'consumer', 'demo_server', { connected_to: 'backup' }),
+    node('gas', 'gas', 'type_gas'),
+  ];
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -173,21 +182,35 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function positiveNumber(value: unknown, fallback: number, key: string): number {
   if (value === undefined || value === null) return fallback;
   if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
-    throw new ConfigError(`"${key}" moet een getal groter dan 0 zijn.`);
+    throw new ConfigError('err_positive', { key });
   }
   return value;
 }
 
-/** Controleert de YAML-configuratie en maakt er Nodes, Connections en Layout van. Gooit een ConfigError bij fouten. */
-export function normalizeConfig(raw: unknown): ResolvedConfig {
-  if (!isRecord(raw)) throw new ConfigError('De configuratie is leeg of ongeldig.');
+/**
+ * Controleert de YAML-configuratie en maakt er Nodes, Connections en Layout van. Gooit een ConfigError bij fouten,
+ * met een melding in `language`.
+ */
+export function normalizeConfig(raw: unknown, language: string | undefined = documentLanguage()): ResolvedConfig {
+  try {
+    return parseConfig(raw, language);
+  } catch (err) {
+    if (err instanceof ConfigError) throw new ConfigError(err.key, err.params, language);
+    throw err;
+  }
+}
+
+function parseConfig(raw: unknown, language: string | undefined): ResolvedConfig {
+  if (!isRecord(raw)) throw new ConfigError('err_config_empty');
   const demo = raw.demo === true;
   const rawNodes = raw.nodes;
   if (rawNodes !== undefined && rawNodes !== null && !Array.isArray(rawNodes)) {
-    throw new ConfigError('"nodes" moet een lijst zijn.');
+    throw new ConfigError('err_list', { key: 'nodes' });
   }
   const list: unknown[] = Array.isArray(rawNodes) ? rawNodes : [];
-  const nodeInput = demo && list.length === 0 ? DEMO_NODES : list;
+  // Eigen verbindingen of groepen bij de demo-nodes kunnen naar de oorspronkelijke (Nederlandse) namen verwijzen.
+  const demoLanguage = raw.connections || raw.groups ? 'nl' : language;
+  const nodeInput = demo && list.length === 0 ? demoNodes(demoLanguage) : list;
 
   const nodes = parseNodes(nodeInput);
   // Kopie: de Home-instellingen hieronder mogen niet in de configuratie van de aanroeper terechtkomen.
@@ -217,7 +240,7 @@ export function normalizeConfig(raw: unknown): ResolvedConfig {
 
   const powerFormat = (raw.power_format ?? 'w') as PowerFormat;
   if (powerFormat !== 'w' && powerFormat !== 'kw' && powerFormat !== 'auto') {
-    throw new ConfigError('"power_format" moet "w", "kw" of "auto" zijn.');
+    throw new ConfigError('err_power_format');
   }
 
   return {
@@ -244,13 +267,13 @@ export function normalizeConfig(raw: unknown): ResolvedConfig {
 
 function parseColors(raw: unknown): ResolvedColorConfig {
   if (raw === undefined || raw === null) return {};
-  if (!isRecord(raw)) throw new ConfigError('"colors" moet een object zijn.');
+  if (!isRecord(raw)) throw new ConfigError('err_object', { key: 'colors' });
   const result: ResolvedColorConfig = {};
   const keys = ['solar', 'grid', 'battery', 'home', 'consumer', 'ev', 'backup', 'generator', 'producer', 'gas'] as const;
   for (const key of keys) {
     const value = raw[key];
     if (value === undefined || value === null || value === '') continue;
-    if (typeof value !== 'string' || !value.trim()) throw new ConfigError(`"colors.${key}" moet een CSS-kleur zijn.`);
+    if (typeof value !== 'string' || !value.trim()) throw new ConfigError('err_color', { key: `colors.${key}` });
     result[key] = value.trim();
   }
   return result;
@@ -259,18 +282,18 @@ function parseColors(raw: unknown): ResolvedColorConfig {
 function optionalPrice(value: unknown, key: string): number | undefined {
   if (value === undefined || value === null || value === '') return undefined;
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
-    throw new ConfigError(`"${key}" moet een getal van 0 of hoger zijn.`);
+    throw new ConfigError('err_not_negative', { key });
   }
   return value;
 }
 
 function parsePricing(raw: unknown): ResolvedPricingConfig {
   if (raw === undefined || raw === null) return { mode: 'none', currency: 'EUR' };
-  if (!isRecord(raw)) throw new ConfigError('"pricing" moet een object zijn.');
+  if (!isRecord(raw)) throw new ConfigError('err_object', { key: 'pricing' });
   const rawMode = typeof raw.mode === 'string' ? raw.mode : 'none';
   const normalizedMode: PricingMode = rawMode === 'dynamic' ? 'entities' : rawMode as PricingMode;
   if (!['none', 'fixed', 'entities'].includes(normalizedMode)) {
-    throw new ConfigError('"pricing.mode" moet "none", "fixed" of "entities" zijn.');
+    throw new ConfigError('err_pricing_mode');
   }
   const currency = typeof raw.currency === 'string' && raw.currency.trim() ? raw.currency.trim().toUpperCase() : 'EUR';
   const importPriceEntity = typeof raw.import_price_entity === 'string' && raw.import_price_entity.trim() ? raw.import_price_entity.trim() : undefined;
@@ -293,19 +316,20 @@ function parsePricing(raw: unknown): ResolvedPricingConfig {
 function parseNodes(raw: unknown[]): EnergyNode[] {
   const parsed: Array<{ config: NodeConfig; type: NodeType }> = [];
   raw.forEach((item, index) => {
-    if (!isRecord(item)) throw new ConfigError(`Node ${index + 1} is geen geldig object.`);
+    if (!isRecord(item)) throw new ConfigError('err_node_object', { index: index + 1 });
     const type = normalizeType(item.type);
     if (!type) {
-      const shown = typeof item.type === 'string' ? `"${item.type}"` : 'ontbreekt';
-      throw new ConfigError(`Node ${index + 1}: het type ${shown} is onbekend. Kies uit: ${NODE_TYPES.join(', ')}.`);
+      const types = NODE_TYPES.join(', ');
+      if (typeof item.type !== 'string') throw new ConfigError('err_node_type_missing', { index: index + 1, types });
+      throw new ConfigError('err_node_type', { index: index + 1, type: item.type, types });
     }
     const name = typeof item.name === 'string' ? item.name.trim() : '';
-    if (type !== 'home' && !name) throw new ConfigError(`Node ${index + 1} (${type}) heeft een "name" nodig.`);
+    if (type !== 'home' && !name) throw new ConfigError('err_node_name', { index: index + 1, type });
     parsed.push({ config: item as unknown as NodeConfig, type });
   });
 
   // Iedere configuratie heeft precies één Home-node; die wordt automatisch aangemaakt.
-  if (parsed.filter((p) => p.type === 'home').length > 1) throw new ConfigError('Er mag maar één Home-node zijn.');
+  if (parsed.filter((p) => p.type === 'home').length > 1) throw new ConfigError('err_one_home');
   if (!parsed.some((p) => p.type === 'home')) parsed.unshift({ config: { type: 'home' }, type: 'home' });
 
   // De gebruiker hoeft geen id te kiezen; expliciete id's gaan voor en moeten uniek zijn.
@@ -314,7 +338,7 @@ function parseNodes(raw: unknown[]): EnergyNode[] {
     if (p.type === 'home') return 'home';
     const id = typeof p.config.id === 'string' ? p.config.id.trim() : '';
     if (!id) return undefined;
-    if (taken.has(id)) throw new ConfigError(`De id "${id}" wordt meer dan één keer gebruikt.`);
+    if (taken.has(id)) throw new ConfigError('err_duplicate_id', { id });
     taken.add(id);
     return id;
   });
@@ -338,15 +362,15 @@ function checkConnectedTo(nodes: EnergyNode[]): void {
     const ref = node.config.connected_to;
     if (ref === undefined) continue;
     const label = node.name ?? node.id;
-    if (typeof ref !== 'string' || !ref.trim()) throw new ConfigError(`Node "${label}": "connected_to" moet een naam of id zijn.`);
+    if (typeof ref !== 'string' || !ref.trim()) throw new ConfigError('err_parent_ref', { name: label });
     if (node.role !== 'consumer' || node.type === 'backup') {
-      throw new ConfigError(`Node "${label}": "connected_to" kan alleen bij een apparaat dat energie gebruikt.`);
+      throw new ConfigError('err_parent_consumer_only', { name: label });
     }
     const target = findNode(nodes, ref);
-    if (!target) throw new ConfigError(`Node "${label}": "connected_to" verwijst naar "${ref}", en die node bestaat niet.`);
-    if (target.id === node.id) throw new ConfigError(`Node "${label}": "connected_to" mag niet naar zichzelf verwijzen.`);
+    if (!target) throw new ConfigError('err_parent_missing', { name: label, ref });
+    if (target.id === node.id) throw new ConfigError('err_parent_self', { name: label });
     if (target.role !== 'home' && target.type !== 'backup' && target.role !== 'consumer') {
-      throw new ConfigError(`Node "${label}": "connected_to" moet naar Home, een backup of een verbruiker verwijzen, niet naar "${ref}".`);
+      throw new ConfigError('err_parent_target', { name: label, ref });
     }
   }
 
@@ -359,7 +383,7 @@ function checkConnectedTo(nodes: EnergyNode[]): void {
       const parent = parentOf(current);
       if (!parent || parent.role === 'home' || parent.type === 'backup') break;
       if (seen.has(parent.id)) {
-        throw new ConfigError(`Node "${node.name ?? node.id}": "connected_to" veroorzaakt een lus in de verbruiker-keten.`);
+        throw new ConfigError('err_parent_loop', { name: node.name ?? node.id });
       }
       seen.add(parent.id);
       current = parent;
@@ -380,18 +404,18 @@ function findNode(nodes: EnergyNode[], reference: string): EnergyNode | undefine
 
 function parseConnections(raw: unknown, nodes: EnergyNode[]): Connection[] {
   if (raw === undefined || raw === null) return defaultConnections(nodes);
-  if (!Array.isArray(raw)) throw new ConfigError('"connections" moet een lijst zijn.');
+  if (!Array.isArray(raw)) throw new ConfigError('err_list', { key: 'connections' });
   const taken = new Set<string>();
   return raw.map((item, index) => {
-    if (!isRecord(item)) throw new ConfigError(`Verbinding ${index + 1} is geen geldig object.`);
+    if (!isRecord(item)) throw new ConfigError('err_conn_object', { index: index + 1 });
     const fromRef = typeof item.from === 'string' ? item.from : '';
     const toRef = typeof item.to === 'string' ? item.to : '';
-    if (!fromRef || !toRef) throw new ConfigError(`Verbinding ${index + 1} heeft een "from" en een "to" nodig.`);
+    if (!fromRef || !toRef) throw new ConfigError('err_conn_ends', { index: index + 1 });
     const from = findNode(nodes, fromRef);
     const to = findNode(nodes, toRef);
-    if (!from) throw new ConfigError(`Verbinding ${index + 1}: node "${fromRef}" bestaat niet.`);
-    if (!to) throw new ConfigError(`Verbinding ${index + 1}: node "${toRef}" bestaat niet.`);
-    if (from.id === to.id) throw new ConfigError(`Verbinding ${index + 1} verbindt "${fromRef}" met zichzelf.`);
+    if (!from) throw new ConfigError('err_conn_missing', { index: index + 1, ref: fromRef });
+    if (!to) throw new ConfigError('err_conn_missing', { index: index + 1, ref: toRef });
+    if (from.id === to.id) throw new ConfigError('err_conn_self', { index: index + 1, ref: fromRef });
     const id = generateId(typeof item.id === 'string' && item.id ? item.id : `${from.id}__${to.id}`, taken);
     taken.add(id);
     return createConnection(id, from, to, item as unknown as ConnectionConfig);
@@ -400,7 +424,7 @@ function parseConnections(raw: unknown, nodes: EnergyNode[]): Connection[] {
 
 function parseGroups(raw: unknown, nodes: EnergyNode[], connections: Connection[]): ResolvedDeviceGroup[] {
   if (raw === undefined || raw === null) return [];
-  if (!Array.isArray(raw)) throw new ConfigError('"groups" moet een lijst zijn.');
+  if (!Array.isArray(raw)) throw new ConfigError('err_list', { key: 'groups' });
   const byRef = (ref: string): EnergyNode | undefined => {
     const lower = ref.trim().toLowerCase();
     return nodes.find((n) => n.id === ref.trim()) ?? nodes.find((n) => n.name?.toLowerCase() === lower);
@@ -417,28 +441,28 @@ function parseGroups(raw: unknown, nodes: EnergyNode[], connections: Connection[
   const used = new Set<string>();
   const groupIds = new Set<string>();
   return raw.map((item, index) => {
-    if (!isRecord(item)) throw new ConfigError(`Groep ${index + 1} is geen geldig object.`);
+    if (!isRecord(item)) throw new ConfigError('err_group_object', { index: index + 1 });
     const name = typeof item.name === 'string' ? item.name.trim() : '';
-    if (!name) throw new ConfigError(`Groep ${index + 1} heeft een "name" nodig.`);
+    if (!name) throw new ConfigError('err_group_name', { index: index + 1 });
     const memberRefs = Array.isArray(item.members) ? item.members.filter((v): v is string => typeof v === 'string' && !!v.trim()) : [];
-    if (memberRefs.length < 2) throw new ConfigError(`Groep "${name}" heeft minimaal twee apparaten nodig.`);
+    if (memberRefs.length < 2) throw new ConfigError('err_group_size', { group: name });
     const members = memberRefs.map((ref) => {
       const found = byRef(ref);
-      if (!found || found.role === 'home' || found.type === 'backup') throw new ConfigError(`Groep "${name}": apparaat "${ref}" bestaat niet of kan niet gegroepeerd worden.`);
+      if (!found || found.role === 'home' || found.type === 'backup') throw new ConfigError('err_group_member', { group: name, ref });
       return found;
     });
     const role = members[0]!.role;
-    if (members.some((m) => m.role !== role)) throw new ConfigError(`Groep "${name}" mag geen verschillende energierollen mengen.`);
+    if (members.some((m) => m.role !== role)) throw new ConfigError('err_group_roles', { group: name });
     const parentId = parentOfMember(members[0]!);
-    if (members.some((m) => parentOfMember(m) !== parentId)) throw new ConfigError(`Groep "${name}" bevat apparaten met verschillende aansluitpunten.`);
+    if (members.some((m) => parentOfMember(m) !== parentId)) throw new ConfigError('err_group_parents', { group: name });
     const display = item.display === 'individual' ? 'individual' : 'grouped';
     if (display === 'grouped') {
       for (const member of members) {
         const hasChildren = connections.some((c) => c.from === member.id && nodes.some((n) => n.id === c.to && n.role === 'consumer' && n.type !== 'backup'));
-        if (hasChildren) throw new ConfigError(`Groep "${name}": parent-apparaat "${member.name ?? member.id}" kan niet gegroepeerd worden zolang er verbruikers achter hangen.`);
+        if (hasChildren) throw new ConfigError('err_group_children', { group: name, name: member.name ?? member.id });
       }
       for (const member of members) {
-        if (used.has(member.id)) throw new ConfigError(`Apparaat "${member.name ?? member.id}" staat in meer dan één zichtbare groep.`);
+        if (used.has(member.id)) throw new ConfigError('err_group_twice', { name: member.name ?? member.id });
         used.add(member.id);
       }
     }
@@ -461,18 +485,18 @@ function parseGroups(raw: unknown, nodes: EnergyNode[], connections: Connection[
 
 function parseLayout(raw: unknown): LayoutConfig {
   if (raw === undefined || raw === null) return { mode: 'flow' };
-  if (!isRecord(raw)) throw new ConfigError('"layout" moet een object zijn.');
+  if (!isRecord(raw)) throw new ConfigError('err_object', { key: 'layout' });
   if (raw.mode !== undefined && raw.mode !== 'flow' && raw.mode !== 'eniris' && raw.mode !== 'circle' && raw.mode !== 'straight' && raw.mode !== 'auto') {
-    throw new ConfigError('"layout.mode" moet "flow", "circle" (rond) of "straight" (recht) zijn.');
+    throw new ConfigError('err_layout_mode');
   }
   // v0.7.0 schreef nog een oudere naam weg; behandel die stil als de standaard Flow-weergave zodat bestaande kaarten blijven werken.
   const mode: 'flow' | 'circle' | 'straight' = raw.mode === 'circle' ? 'circle' : raw.mode === 'straight' ? 'straight' : 'flow';
   const positions: Record<string, Point> = {};
   if (raw.positions !== undefined) {
-    if (!isRecord(raw.positions)) throw new ConfigError('"layout.positions" moet een object zijn.');
+    if (!isRecord(raw.positions)) throw new ConfigError('err_object', { key: 'layout.positions' });
     for (const [key, value] of Object.entries(raw.positions)) {
       if (!isRecord(value) || typeof value.x !== 'number' || typeof value.y !== 'number') {
-        throw new ConfigError(`Positie van "${key}" heeft een numerieke x en y nodig (0-100).`);
+        throw new ConfigError('err_position', { key });
       }
       positions[key] = { x: Math.min(100, Math.max(0, value.x)), y: Math.min(100, Math.max(0, value.y)) };
     }

@@ -1,6 +1,7 @@
 import type { PricingConfig } from '../config/CardConfig';
 import type { NodeConfig } from '../models/Node';
 import { normalizeType } from '../types/NodeType';
+import { t } from './i18n';
 import type { Hass } from '../types/hass';
 
 /**
@@ -80,13 +81,8 @@ function powerOf(source: EnergySource | DeviceConsumption): string | undefined {
   return power?.stat_rate;
 }
 
-const NAMES = {
-  nl: { grid: 'Net', solar: 'Zonnepanelen', battery: 'Batterij', gas: 'Gas' },
-  en: { grid: 'Grid', solar: 'Solar', battery: 'Battery', gas: 'Gas' },
-};
-
 export function importEnergyPrefs(prefs: EnergyPrefs, existing: readonly NodeConfig[], hass?: Hass, language?: string): EnergyImport {
-  const names = (language ?? '').toLowerCase().startsWith('nl') ? NAMES.nl : NAMES.en;
+  const names = { grid: t('grid', language), solar: t('solar', language), battery: t('battery', language), gas: t('type_gas', language) };
   const nodes = existing.map((n) => ({ ...n }));
   let added = 0;
   let updated = 0;
@@ -184,7 +180,7 @@ export function importEnergyPrefs(prefs: EnergyPrefs, existing: readonly NodeCon
 
   // Apparaten: `included_in_stat` wordt de hiërarchie (stekkerdoos → pc).
   const devices = prefs.device_consumption ?? [];
-  const nameFor = (d: DeviceConsumption) => d.name?.trim() || friendly(hass, d.stat_consumption, d.stat_consumption ?? 'Device');
+  const nameFor = (d: DeviceConsumption) => d.name?.trim() || friendly(hass, d.stat_consumption, d.stat_consumption ?? t('device', language));
   for (const device of devices) {
     if (!device.stat_consumption) continue;
     addOrFill('consumer', device.stat_consumption, {

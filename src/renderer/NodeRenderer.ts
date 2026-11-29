@@ -44,13 +44,13 @@ export function describeNode(node: EnergyNode, reading: NodeReading, ctx: Descri
   if (hasValue(status) && reading.charging) status = EntityStatus.Charging;
 
   const symbol = statusSymbol(status);
-  let valueText = symbol ?? formatPower(reading.watts ?? 0, powerFormat);
+  let valueText = symbol ?? formatPower(reading.watts ?? 0, powerFormat, language);
   if (node.type === 'gas') {
     // Gas zonder debietsensor toont het verbruik van vandaag; met debietsensor het actuele debiet in m³/h.
     if (reading.display) {
       valueText = reading.display;
       status = reading.watts === null ? EntityStatus.Valid : status;
-    } else if (!symbol) valueText = formatGasRate(reading.watts ?? 0);
+    } else if (!symbol) valueText = formatGasRate(reading.watts ?? 0, language);
   }
 
   const view: NodeView = { displayName: displayNameOf(node, language), status, valueText };
@@ -77,7 +77,7 @@ export function describeNode(node: EnergyNode, reading: NodeReading, ctx: Descri
 export function formatDuration(minutes: number, language?: string): string {
   const h = Math.floor(minutes / 60);
   const m = Math.round(minutes % 60);
-  const hour = (language ?? '').toLowerCase().startsWith('nl') ? 'u' : 'h';
+  const hour = t('unit_hour_short', language);
   if (h === 0) return `${m}m`;
   return m === 0 ? `${h}${hour}` : `${h}${hour} ${m}m`;
 }

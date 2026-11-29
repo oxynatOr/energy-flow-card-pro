@@ -54,9 +54,9 @@ export function powerUnitFactor(unit: unknown): number {
 }
 
 /** 9769 W thermisch → "1.00 m³/h". */
-export function formatGasRate(watts: number): string {
+export function formatGasRate(watts: number, language?: string): string {
   const m3h = Math.abs(watts) / GAS_W_PER_M3H;
-  return `${round(m3h, m3h >= 10 ? 1 : 2)} m³/h`;
+  return `${formatNumber(m3h, m3h >= 10 ? 1 : 2, language)} m³/h`;
 }
 
 export function getEntityStatus(entity: HassEntity | undefined): EntityStatus {
@@ -90,10 +90,10 @@ export function readNumber(hass: Hass | undefined, entityId: string | undefined)
 }
 
 /** 4250 → "4250 W" (of "4.25 kW" bij `kw`, en bij `auto` vanaf 1000 W). Het teken wordt niet getoond. */
-export function formatPower(watts: number, format: PowerFormat = 'w'): string {
-  if (format === 'gas') return formatGasRate(watts);
+export function formatPower(watts: number, format: PowerFormat = 'w', language?: string): string {
+  if (format === 'gas') return formatGasRate(watts, language);
   const abs = Math.abs(watts);
-  if (format === 'kw' || (format === 'auto' && abs >= 1000)) return `${round(abs / 1000, 2)} kW`;
+  if (format === 'kw' || (format === 'auto' && abs >= 1000)) return `${formatNumber(abs / 1000, 2, language)} kW`;
   return `${Math.round(abs)} W`;
 }
 
@@ -101,7 +101,14 @@ export function formatPercent(value: number): string {
   return `${Math.round(value)}%`;
 }
 
-function round(value: number, decimals: number): string {
+/** Rondt af op hooguit `decimals` decimalen, met het decimaalteken van de taal (zonder duizendtalscheiding). */
+export function formatNumber(value: number, decimals: number, language?: string): string {
   const factor = 10 ** decimals;
-  return String(Math.round(value * factor) / factor);
+  const rounded = Math.round(value * factor) / factor;
+  if (!language) return String(rounded);
+  try {
+    return new Intl.NumberFormat(language, { maximumFractionDigits: decimals, useGrouping: false }).format(rounded);
+  } catch {
+    return String(rounded);
+  }
 }

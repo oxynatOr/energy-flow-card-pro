@@ -240,6 +240,12 @@ Use **Import from Energy dashboard** to take over grid (including T1/T2), solar,
   <img src="docs/images/editor-mobile.jpg" alt="Energy Flow Card Pro editor on mobile" width="420">
 </p>
 
+## Languages
+
+The card, the visual editor and configuration errors follow the Home Assistant language: **English, Dutch and German**. Other languages fall back to English.
+
+To add a language, copy `src/i18n/en.ts` to `src/i18n/<code>.ts`, type it as `Messages`, translate the values (keep `{placeholders}`) and register it in `LANGUAGES` in `src/helpers/i18n.ts`. `npm run check` reports missing keys.
+
 ## Documentation
 
 - [Configuration reference](docs/configuration.md)
