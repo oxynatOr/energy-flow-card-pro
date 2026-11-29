@@ -37,6 +37,13 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-11-30: `min_soc_entity` voor de batterij
+
+- **Branch:** `feat/card-size`, alleen lokaal. **Versie:** 1.1.0 (niet verhoogd).
+- **Doel:** de ondergrens voor "tijd tot leeg" uit Home Assistant lezen; valt terug op `min_soc` en daarna 0.
+- **Bestanden:** `tests/minSoc.test.ts` (nieuw), `src/models/Node.ts`, `src/helpers/flowHelper.ts`, `src/i18n/{en,nl,de}.ts`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`.
+- **Tests:** `npm run check` geslaagd. **Niet** in Home Assistant getest.
+
 ### 2026-11-30: batterijmodus als badge
 
 - **Branch:** `feat/card-size`, alleen lokaal. **Versie:** 1.1.0 (niet verhoogd).

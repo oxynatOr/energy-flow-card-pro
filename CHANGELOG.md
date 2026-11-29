@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- Optional `min_soc_entity` for batteries: the lower limit for the time to empty is read from Home Assistant.
 - Optional `mode_entity` for batteries (for example an ESS mode), shown as an icon badge and in the popup; `mode_icons` chooses the icon per state.
 - `stale_minutes` to change or switch off the "sensor has not updated" warning.
 - Optional `width` and `height` for the card, also in the visual editor.
