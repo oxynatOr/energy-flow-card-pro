@@ -37,6 +37,13 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-11-30: namen binnen de ring
+
+- **Branch:** `feat/card-size`, alleen lokaal. **Versie:** 1.1.0 (niet verhoogd).
+- **Doel:** namen in de cirkel inkorten op geschatte breedte in plaats van op 11 tekens.
+- **Bestanden:** `src/helpers/textFit.ts`, `tests/textFit.test.ts` (nieuw), `src/renderer/NodeRenderer.ts`, `CHANGELOG.md`, `PROJECT_STATUS.md`.
+- **Tests:** `npm run check` geslaagd; breedtes gemeten in headless Chromium. **Niet** in Home Assistant getest.
+
 ### 2026-11-30: minder valse sensorwaarschuwingen, batterijmodus
 
 - **Branch:** `feat/card-size`, alleen lokaal: niet gepusht, geen PR. **Versie:** 1.1.0 (niet verhoogd).

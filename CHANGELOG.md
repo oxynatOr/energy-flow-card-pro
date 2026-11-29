@@ -16,6 +16,7 @@
 - Translations moved to one file per language in `src/i18n/`.
 
 ### Fixed
+- Device names inside a circle are shortened by their width, so wide names no longer stick out of the ring.
 - No "sensor has not updated" warning for a steady 0, or for solar after sunset.
 - Wrapped consumer rows are staggered, so the line to a lower device no longer runs behind the one above and looks like a child connection. At most three rows; more devices make the rows longer.
 - Shared connection lines no longer build up into a thick blotchy bar: lines are opaque, active ones are drawn on top and arrows sit next to their device.
