@@ -37,6 +37,14 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-11-29: branches naar de fork gepusht
+
+- **Branches:** `fix/review-findings` (`2ace161`) en `feat/i18n-de` (`79ea7ac` plus deze statusregel) naar `oxynatOr/energy-flow-card-pro`, op verzoek van de gebruiker. Geen PR. **Versie:** 1.1.0 (niet verhoogd).
+- **Gewijzigde bestanden:** `PROJECT_STATUS.md`.
+- **Doel:** publicatie in de fork vastleggen; dit vervangt de aanduiding "alleen lokaal" in de vermeldingen hieronder.
+- **Tests:** testbuild van `79ea7ac` (Docker `node:22`): `npm run check` geslaagd, 201 tests / 0 mislukt. De gebruiker meldt dat deze build in Home Assistant draait. Editor, groepen, statistieken, diagnose en Duitse tekstlengtes zijn nog niet bevestigd.
+- **Vervolgstap:** die punten in Home Assistant nalopen, daarna eventueel een PR naar `Joost05/energy-flow-card-pro` (let op mogelijke conflicten met open PR #16 in dit bestand).
+
 ### 2026-11-29: meertaligheid, Duits toegevoegd
 
 - **Branch:** `feat/i18n-de` (bovenop `fix/review-findings`), alleen lokaal: niet gepusht, geen PR. **Versie:** 1.1.0 (niet verhoogd).
