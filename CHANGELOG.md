@@ -14,6 +14,7 @@
 - Translations moved to one file per language in `src/i18n/`.
 
 ### Fixed
+- Shared connection lines no longer build up into a thick blotchy bar: lines are opaque, active ones are drawn on top and arrows sit next to their device.
 - Statistics: Wh and MWh counters were converted twice for the part since the last statistics interval, giving wrong (for MWh: absurdly high) today/week/month figures.
 - A counter that dips slightly (rounding) is no longer treated as a meter reset; only a drop of more than 10% is.
 - Visual editor: removing a device also removes it from groups; new or incomplete groups no longer break the card; renaming a device keeps `connected_to`, `connections` and group references working.

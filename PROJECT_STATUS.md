@@ -37,6 +37,14 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-11-30: rustiger gedeelde verbindingslijnen
+
+- **Branch:** `feat/card-size`, alleen lokaal: niet gepusht, geen PR. **Versie:** 1.1.0 (niet verhoogd).
+- **Doel:** op verzoek van de gebruiker de gedeelde lijn opschonen: dekkende tinten, actieve verbindingen bovenop, pijl bij het apparaat, één gedeelde lijn per bovenliggend knooppunt. Geldt voor `flow` en `straight`.
+- **Gewijzigde bestanden:** `src/renderer/ConnectionRenderer.ts`, `src/card/{EnergyFlowCard,styles}.ts`, `tests/layout.test.ts`, `CHANGELOG.md`, `PROJECT_STATUS.md`.
+- **Tests/build (Docker):** `npm run check` geslaagd, 210 tests / 0 mislukt; voor/na vergeleken in headless Chromium met testwaarden. **Niet** in Home Assistant getest.
+- **Vervolgstap:** in Home Assistant controleren.
+
 ### 2026-11-29: automatisch schalen (`auto_size`)
 
 - **Branch:** `feat/card-size`, alleen lokaal: niet gepusht, geen PR. **Versie:** 1.1.0 (niet verhoogd).
