@@ -37,6 +37,13 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-11-30: batterijmodus als badge
+
+- **Branch:** `feat/card-size`, alleen lokaal. **Versie:** 1.1.0 (niet verhoogd).
+- **Doel:** op verzoek van de gebruiker de modus als pictogram in plaats van tekst; optie `mode_icons` per toestand.
+- **Bestanden:** `tests/modeBadge.test.ts` (nieuw), `src/helpers/entityState.ts`, `src/models/Node.ts`, `src/config/CardConfig.ts`, `src/card/{EnergyFlowCard,styles}.ts`, `src/renderer/NodeRenderer.ts`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`.
+- **Tests:** `npm run check` geslaagd; badge bekeken in headless Chromium zonder Home Assistant-pictogrammen. **Niet** in Home Assistant getest.
+
 ### 2026-11-30: namen binnen de ring
 
 - **Branch:** `feat/card-size`, alleen lokaal. **Versie:** 1.1.0 (niet verhoogd).

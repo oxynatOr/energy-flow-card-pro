@@ -3,7 +3,7 @@
 ## [Unreleased]
 
 ### Added
-- Optional `mode_entity` for batteries (for example an ESS mode), shown under the node and in the popup.
+- Optional `mode_entity` for batteries (for example an ESS mode), shown as an icon badge and in the popup; `mode_icons` chooses the icon per state.
 - `stale_minutes` to change or switch off the "sensor has not updated" warning.
 - Optional `width` and `height` for the card, also in the visual editor.
 - `auto_size` (checkbox in the visual editor) scales the graph to the available space.

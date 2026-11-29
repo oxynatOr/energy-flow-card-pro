@@ -145,6 +145,7 @@ ha-card.fallback {
 .node[data-status="charging"] .charging { display: block; }
 .charging circle { fill: var(--c); }
 .bolt { fill: var(--card-background-color, #fff); }
+.mode-badge circle { fill: var(--card-background-color, #fff); stroke: var(--c); stroke-width: 1.5; }
 .diagnostic-badge circle { fill: var(--warning-color, #f9a825); stroke: var(--card-background-color, #fff); stroke-width: 1.5; }
 .diagnostic-badge[data-severity="error"] circle { fill: var(--error-color, #db4437); }
 .diagnostic-badge text { fill: #fff; font-size: 12px; font-weight: 800; stroke: none; }

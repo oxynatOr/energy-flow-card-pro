@@ -149,7 +149,10 @@ nodes:
   - name: Battery
     type: battery
     power_entity: sensor.battery_power
-    mode_entity: sensor.ess_mode   # shown under the battery and in its popup
+    mode_entity: sensor.ess_mode   # icon badge on the battery, full text on hover and in the popup
+    mode_icons:                    # optional; state (raw or translated) -> icon, otherwise mdi:cog-outline
+      "Keep batteries charged": mdi:battery-lock
+      "External control": mdi:remote
 ```
 
 A sensor that stays at 0 is never reported as not updated, and neither is solar while `sun.sun` is below the horizon.

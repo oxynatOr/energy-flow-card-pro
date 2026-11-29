@@ -22,6 +22,8 @@ export interface NodeView {
   level?: number;
   /** Alleen voor echte diagnoseproblemen; info-items krijgen geen badge. */
   diagnostic?: 'info' | 'warning' | 'error';
+  /** Battery mode, shown as an icon badge. */
+  mode?: { icon: string; text: string };
   /** Number of consumer descendants behind this node. */
   childCount?: number;
 }
@@ -224,7 +226,15 @@ export function createNodeElement(
   const childBadgeText = svg('text', { x: 0, y: 3.5, 'text-anchor': 'middle' });
   childBadge.append(svg('circle', { r: 9 }), childBadgeText);
 
-  if (isBattery) g.append(socText);
+  const modeG = svg('g', { class: 'mode-badge', transform: `translate(${radius * 0.72} ${radius * 0.72})`, visibility: 'hidden' });
+  const modeTitle = svg('title');
+  const modeHolder = svg('foreignObject', { x: -8, y: -8, width: 16, height: 16 });
+  const modeIcon = document.createElement('ha-icon');
+  modeIcon.style.cssText = '--mdc-icon-size:16px;display:flex;width:16px;height:16px;color:var(--c)';
+  modeHolder.append(modeIcon);
+  modeG.append(modeTitle, svg('circle', { r: 11 }), modeHolder);
+
+  if (isBattery) g.append(socText, modeG);
   if (!hasIcon) g.append(nameIn);
   g.append(value, badge, diagnostic, childBadge);
   if (hasIcon) g.append(label, sub);
@@ -243,13 +253,18 @@ export function createNodeElement(
 
   const update = (view: NodeView): void => {
     setAttr(g, 'data-status', view.status);
-    setAttr(g, 'aria-label', [view.displayName, view.socText, view.valueText, view.subtitle].filter(Boolean).join(', '));
+    setAttr(g, 'aria-label', [view.displayName, view.socText, view.valueText, view.subtitle, view.mode?.text].filter(Boolean).join(', '));
     setText(title, view.displayName);
     setText(value, view.valueText);
     value.classList.toggle('long', view.valueText.length > 8);
     setText(label, truncate(view.displayName, labelSide ? 11 : 18));
     setText(nameIn, fitText(view.displayName, 2 * radius - 10, 12)); // 12px: .name-in
     setText(socText, view.socText ?? '');
+    setAttr(modeG, 'visibility', view.mode ? 'visible' : 'hidden');
+    // The foreignObject content ignores the group's visibility in some browsers, so hide it as well.
+    modeIcon.style.display = view.mode ? 'flex' : 'none';
+    if (view.mode) modeIcon.setAttribute('icon', view.mode.icon);
+    setText(modeTitle, view.mode?.text ?? '');
     setText(sub, view.subtitle ?? '');
     setText(subNoIcon, view.subtitle ?? '');
     if ((view.childCount ?? 0) > 0) {
