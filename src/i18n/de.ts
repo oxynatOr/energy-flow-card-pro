@@ -124,6 +124,7 @@ export const de: Messages = {
   ed_fix_first: 'Behebe zuerst dies:',
   ed_tab_display: 'Darstellung',
   ed_tab_general: 'Allgemein',
+  ed_battery_power_hint: 'Lade- und Entladeleistung nur bei zwei getrennten Sensoren ausfüllen. Bei einem gemeinsamen Sensor beide leer lassen: positiv = Entladen, negativ = Laden. Ist es bei dir andersherum, aktiviere unter „Optionen“ das Umkehren des Vorzeichens.',
   ed_search: 'Geräte suchen…',
   ed_values: 'Messwerte',
   ed_options: 'Optionen',

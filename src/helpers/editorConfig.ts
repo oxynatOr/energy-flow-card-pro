@@ -124,3 +124,9 @@ export function deviceTree(devices: readonly NodeConfig[], resolved: ResolvedCon
   for (const device of devices) visit(device, 0); // devices in a loop
   return result;
 }
+
+/** Unit shown behind an editor field label, where the label alone does not say which sensor is expected. */
+export function fieldUnit(field: string): 'V' | 'A' | undefined {
+  if (field.endsWith('voltage_entity')) return 'V';
+  return field.endsWith('current_entity') ? 'A' : undefined;
+}

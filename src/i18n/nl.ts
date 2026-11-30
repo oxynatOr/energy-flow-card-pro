@@ -124,6 +124,7 @@ export const nl: Messages = {
   ed_fix_first: 'Los eerst dit op:',
   ed_tab_display: 'Weergave',
   ed_tab_general: 'Algemeen',
+  ed_battery_power_hint: 'Laad- en ontlaadvermogen zijn alleen nodig bij twee losse sensoren. Laat beide leeg bij één gecombineerde sensor: positief = ontladen, negatief = laden. Is dat bij jou andersom, zet dan bij Opties het teken om.',
   ed_search: 'Apparaten zoeken…',
   ed_values: 'Meetwaarden',
   ed_options: 'Opties',

@@ -37,6 +37,13 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-11-30: eenheden en batterijuitleg in de editor
+
+- **Branch:** `feat/editor-overview`, alleen lokaal. **Versie:** 1.1.0 (niet verhoogd).
+- **Doel:** V en A achter spannings- en stroomvelden; uitleg over één gecombineerde of twee losse vermogenssensoren.
+- **Bestanden:** `src/editor/EnergyFlowCardEditor.ts`, `src/helpers/editorConfig.ts`, `src/i18n/{en,nl,de}.ts`, `tests/editorOverview.test.ts`, `CHANGELOG.md`, `PROJECT_STATUS.md`.
+- **Tests:** `npm run check` geslaagd. **Niet** in Home Assistant getest.
+
 ### 2026-11-30: overzichtelijkere editor
 
 - **Branch:** `feat/editor-overview` (bovenop `feat/card-size` `d45bdf4`), alleen lokaal. **Versie:** 1.1.0 (niet verhoogd).

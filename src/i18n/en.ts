@@ -123,6 +123,7 @@ export const en = {
   ed_fix_first: 'Fix this first:',
   ed_tab_display: 'Display',
   ed_tab_general: 'General',
+  ed_battery_power_hint: 'Charge and discharge power are only needed with two separate sensors. With one combined sensor leave both empty: positive = discharging, negative = charging. If yours is the other way round, enable “Invert sign” under Options.',
   ed_search: 'Search devices…',
   ed_values: 'Measurements',
   ed_options: 'Options',
