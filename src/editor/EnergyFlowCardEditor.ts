@@ -1,7 +1,7 @@
 import { DIMENSION_UNITS, parseDimension, type Dimension } from '../helpers/cardSize';
 import { CardConfig, ColorConfig, DeviceGroupConfig, PricingConfig, ResolvedConfig, normalizeConfig } from '../config/CardConfig';
 import { hassLanguage, t } from '../helpers/i18n';
-import { DEVICE_CATEGORIES, deviceCategory, deviceTree, emittableConfig, hasSingleFeed, removeFromGroups, replaceNameReferences, setFeed, type DeviceCategory } from '../helpers/editorConfig';
+import { DEVICE_CATEGORIES, deviceCategory, deviceTree, emittableConfig, fieldUnit, hasSingleFeed, removeFromGroups, replaceNameReferences, setFeed, type DeviceCategory } from '../helpers/editorConfig';
 import type { ConnectionConfig } from '../models/Connection';
 import { NodeConfig, advancedFieldsFor, fieldLabelKey, generateId } from '../models/Node';
 import { html, setText } from '../renderer/dom';
@@ -424,7 +424,9 @@ export class EnergyFlowCardEditor extends HTMLElement {
     const values = html('div', { class: 'stack' });
     for (const key of advancedFieldsFor(type)) {
       const input = this.entityInput(node[key] as string | undefined, POWER_FIELDS.has(key), (v) => this.setOrDelete(node, key, v));
-      values.append(this.field(t(fieldLabelKey(key, type), lang), input));
+      const unit = fieldUnit(key);
+      if (key === 'charge_power_entity') values.append(html('p', { class: 'hint' }, t('ed_battery_power_hint', lang)));
+      values.append(this.field(`${t(fieldLabelKey(key, type), lang)}${unit ? ` (${unit})` : ''}`, input));
       if (type === 'grid' && key === 'phase_l1_power_entity') values.append(html('p', { class: 'hint phase-hint' }, t('phase_l1_auto_hint', lang)));
     }
 

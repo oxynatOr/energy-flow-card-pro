@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { normalizeConfig, type CardConfig } from '../src/config/CardConfig';
-import { deviceCategory, deviceTree, hasSingleFeed, setFeed } from '../src/helpers/editorConfig';
+import { deviceCategory, fieldUnit, deviceTree, hasSingleFeed, setFeed } from '../src/helpers/editorConfig';
 
 const config = (): CardConfig => ({
   type: 'custom:energy-flow-card-pro',
@@ -62,4 +62,12 @@ test('devices are sorted into categories, children behind their parent', () => {
   assert.deepEqual(deviceTree(consumers, resolved).map((e) => [e.node.id, e.depth]), [['room', 0], ['lamp', 1], ['pc', 0]]);
   // A configuration with errors still lists every device.
   assert.deepEqual(deviceTree(consumers, undefined).map((e) => e.node.id), ['lamp', 'room', 'pc']);
+});
+
+test('voltage and current fields name their unit', () => {
+  assert.equal(fieldUnit('voltage_entity'), 'V');
+  assert.equal(fieldUnit('phase_l2_voltage_entity'), 'V');
+  assert.equal(fieldUnit('current_entity'), 'A');
+  assert.equal(fieldUnit('phase_l3_current_entity'), 'A');
+  assert.equal(fieldUnit('soc_entity'), undefined);
 });
