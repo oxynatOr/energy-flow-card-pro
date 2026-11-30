@@ -266,7 +266,11 @@ The card can flag:
 
 ## Visual editor
 
-The built-in visual editor is the easiest way to add devices, assign entities, configure groups, colors, pricing and preview the layout.
+The built-in visual editor is the easiest way to configure the card. It has five tabs:
+
+- **Devices:** one line per device with its current value, grouped by kind, with a search field. Open a line to edit it.
+- **Connections:** links to Home, other connections and groups.
+- **Prices**, **Display** (layout, size, colors, preview) and **General** (Home sensor, warnings, demo, energy dashboard import).
 
 Use **Import from Energy dashboard** to take over grid (including T1/T2), solar, battery, gas, individual devices (with their `included_in_stat` hierarchy) and tariffs from Home Assistant's Energy settings. Existing devices are never removed; only empty fields are filled in.
 

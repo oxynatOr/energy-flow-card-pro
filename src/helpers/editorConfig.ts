@@ -1,5 +1,7 @@
-import type { CardConfig, DeviceGroupConfig } from '../config/CardConfig';
+import type { CardConfig, DeviceGroupConfig, ResolvedConfig } from '../config/CardConfig';
+import type { ConnectionConfig } from '../models/Connection';
 import type { NodeConfig } from '../models/Node';
+import { normalizeType, roleOf } from '../types/NodeType';
 
 /** Pure operations on the card configuration for the visual editor. */
 
@@ -58,5 +60,67 @@ export function emittableConfig(config: CardConfig, drafts: ReadonlySet<DeviceGr
   if (keep.length === groups.length) return config;
   const result: CardConfig = { ...config, groups: keep };
   if (keep.length === 0) delete result.groups;
+  return result;
+}
+
+/** A plain consumer is fed by exactly one parent; sources and backups may have several connections. */
+export function hasSingleFeed(type: string): boolean {
+  const known = normalizeType(type) ?? 'consumer';
+  return roleOf(known) === 'consumer' && known !== 'backup';
+}
+
+/**
+ * Makes `parentId` (Home, a backup or a consumer) the only feed of `node`. With a manual connection list the old
+ * feeds are removed, so a device never ends up connected twice.
+ */
+export function setFeed(config: CardConfig, resolved: ResolvedConfig, node: NodeConfig, parentId: string): void {
+  // Look up before changing `connected_to`: `resolved` describes the configuration as it was.
+  const me = resolved.nodes.find((n) => n.config === node);
+  if (parentId === 'home') delete node.connected_to;
+  else node.connected_to = parentId;
+  if (!config.connections || !me) return;
+  const parent = resolved.nodes.find((n) => (parentId === 'home' ? n.role === 'home' : n.id === parentId));
+  if (!parent) return;
+  const keep: ConnectionConfig[] = [];
+  resolved.connections.forEach((c, i) => {
+    const raw = config.connections![i];
+    if (!raw) return;
+    const from = resolved.nodes.find((n) => n.id === c.from);
+    const isFeed = c.to === me.id && !!from && (from.role === 'home' || from.type === 'backup' || from.role === 'consumer');
+    if (!isFeed) keep.push(raw);
+  });
+  keep.push({ from: parent.id, to: me.id });
+  config.connections = keep;
+}
+
+export type DeviceCategory = 'grid' | 'battery' | 'sources' | 'consumers' | 'gas';
+
+export const DEVICE_CATEGORIES: readonly DeviceCategory[] = ['grid', 'battery', 'sources', 'consumers', 'gas'];
+
+export function deviceCategory(type: string): DeviceCategory {
+  const known = normalizeType(type) ?? 'consumer';
+  if (known === 'grid' || known === 'battery' || known === 'gas') return known;
+  return roleOf(known) === 'source' ? 'sources' : 'consumers';
+}
+
+/** Orders devices so that each child follows its parent, with the nesting depth for indentation. */
+export function deviceTree(devices: readonly NodeConfig[], resolved: ResolvedConfig | undefined): { node: NodeConfig; depth: number }[] {
+  const parentOf = (node: NodeConfig): NodeConfig | undefined => {
+    const me = resolved?.nodes.find((n) => n.config === node);
+    if (!me) return undefined;
+    const feed = resolved!.connections.find((c) => c.to === me.id && devices.some((d) => d !== node && d.id === c.from));
+    return feed && devices.find((d) => d.id === feed.from);
+  };
+  const parents = new Map(devices.map((d) => [d, parentOf(d)]));
+  const result: { node: NodeConfig; depth: number }[] = [];
+  const seen = new Set<NodeConfig>();
+  const visit = (node: NodeConfig, depth: number) => {
+    if (seen.has(node)) return;
+    seen.add(node);
+    result.push({ node, depth });
+    for (const child of devices) if (parents.get(child) === node) visit(child, depth + 1);
+  };
+  for (const device of devices) if (!parents.get(device)) visit(device, 0);
+  for (const device of devices) visit(device, 0); // devices in a loop
   return result;
 }

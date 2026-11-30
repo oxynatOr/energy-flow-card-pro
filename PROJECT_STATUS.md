@@ -37,6 +37,15 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-11-30: overzichtelijkere editor
+
+- **Branch:** `feat/editor-overview` (bovenop `feat/card-size` `d45bdf4`), alleen lokaal. **Versie:** 1.1.0 (niet verhoogd).
+- **Doel:** op verzoek van de gebruiker: tabbladen in plaats van de wizard, apparaten ingeklapt per soort met zoekveld, en geen dubbele voeding meer voor een verbruiker.
+- **Bestanden:** `tests/editorOverview.test.ts` (nieuw), `src/editor/EnergyFlowCardEditor.ts`, `src/helpers/editorConfig.ts`, `src/i18n/{en,nl,de}.ts`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`.
+- **Verwijderd (hoort bij de goedgekeurde ombouw):** de knoppen Volgende/Terug en de sleutels `ed_next`, `ed_back`, `ed_step_preview`. YAML-configuratie ongewijzigd.
+- **Tests/build (Docker):** `npm run check` geslaagd, 229 tests / 0 mislukt; tabbladen, zoeken, toevoegen en verbinden bediend in headless Chromium met een namaak-entiteitkiezer. **Niet** in Home Assistant getest.
+- **Vervolgstap:** in Home Assistant controleren.
+
 ### 2026-11-30: `min_soc_entity` voor de batterij
 
 - **Branch:** `feat/card-size`, alleen lokaal. **Versie:** 1.1.0 (niet verhoogd).

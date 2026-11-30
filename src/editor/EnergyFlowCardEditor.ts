@@ -1,10 +1,10 @@
 import { DIMENSION_UNITS, parseDimension, type Dimension } from '../helpers/cardSize';
 import { CardConfig, ColorConfig, DeviceGroupConfig, PricingConfig, ResolvedConfig, normalizeConfig } from '../config/CardConfig';
 import { hassLanguage, t } from '../helpers/i18n';
-import { emittableConfig, removeFromGroups, replaceNameReferences } from '../helpers/editorConfig';
+import { DEVICE_CATEGORIES, deviceCategory, deviceTree, emittableConfig, hasSingleFeed, removeFromGroups, replaceNameReferences, setFeed, type DeviceCategory } from '../helpers/editorConfig';
 import type { ConnectionConfig } from '../models/Connection';
 import { NodeConfig, advancedFieldsFor, fieldLabelKey, generateId } from '../models/Node';
-import { html } from '../renderer/dom';
+import { html, setText } from '../renderer/dom';
 import { importEnergyPrefs, type EnergyPrefs } from '../helpers/energyPrefsHelper';
 import type { Hass } from '../types/hass';
 import { NODE_TYPES, NodeType, normalizeType, roleOf } from '../types/NodeType';
@@ -37,16 +37,27 @@ const CUSTOM_ICON = '__custom__';
 const editorStyles = `
 :host { display: block; color: var(--primary-text-color); }
 .wizard { display: flex; flex-direction: column; gap: 16px; }
-.tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--divider-color, #e0e0e0); }
+.tabs { display: flex; flex-wrap: wrap; gap: 2px; border-bottom: 1px solid var(--divider-color, #e0e0e0); }
 .tab {
-  flex: 1; min-width: 0; padding: 10px 6px; border: 0; background: none; cursor: pointer; font: inherit; color: var(--secondary-text-color);
+  flex: 1 0 auto; padding: 10px 8px; border: 0; background: none; cursor: pointer; font: inherit; font-size: 14px; color: var(--secondary-text-color);
   border-bottom: 3px solid transparent; margin-bottom: -1px;
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px; line-height: 20px;
 }
 .tab[aria-selected="true"] { color: var(--primary-text-color); border-bottom-color: var(--primary-color, #03a9f4); font-weight: 600; }
-.tab .n { display: inline-flex; flex: 0 0 20px; align-items: center; justify-content: center; width: 20px; height: 20px; line-height: 1; border-radius: 50%;
-  font-size: 12px; background: var(--secondary-background-color, #eee); }
-.tab[aria-selected="true"] .n { background: var(--primary-color, #03a9f4); color: var(--text-primary-color, #fff); }
+.toolbar { display: flex; gap: 8px; align-items: center; }
+.toolbar input { flex: 1; }
+.toolbar button { flex: 0 0 auto; }
+.category > summary { font-weight: 600; color: var(--primary-text-color); padding: 6px 0; }
+.item { border: 1px solid var(--divider-color, #e0e0e0); border-radius: 8px; }
+.item > summary { display: flex; align-items: center; gap: 8px; padding: 9px 10px; font-size: 14px; color: var(--primary-text-color); list-style: none; }
+.item > summary::-webkit-details-marker { display: none; }
+.item > summary::after { content: '▸'; color: var(--secondary-text-color); }
+.item[open] > summary::after { content: '▾'; }
+.item[open] > summary { margin-bottom: 0; border-bottom: 1px solid var(--divider-color, #e0e0e0); }
+.item .body { display: flex; flex-direction: column; gap: 10px; padding: 12px; }
+.item .title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.item .reading { color: var(--secondary-text-color); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.item .reading.problem { color: var(--error-color, #db4437); font-weight: 600; }
+.item[hidden] { display: none; }
 .hint { margin: 0; font-size: 14px; color: var(--secondary-text-color); line-height: 1.4; }
 .error { padding: 10px 12px; border-radius: 8px; font-size: 14px; background: color-mix(in srgb, var(--error-color, #db4437) 12%, transparent); }
 .device { border: 1px solid var(--divider-color, #e0e0e0); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
@@ -86,7 +97,11 @@ h3 { margin: 0; font-size: 14px; font-weight: 600; }
 .list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; }
 `;
 
-type Step = 1 | 2 | 3 | 4;
+const TABS = ['devices', 'connections', 'pricing', 'display', 'general'] as const;
+type Tab = (typeof TABS)[number];
+const TAB_LABELS: Record<Tab, string> = {
+  devices: 'ed_step_devices', connections: 'ed_step_connections', pricing: 'ed_step_pricing', display: 'ed_tab_display', general: 'ed_tab_general',
+};
 
 /** JSON met gesorteerde sleutels: twee configuraties met dezelfde inhoud zijn dan altijd gelijk, ook bij een andere sleutelvolgorde. */
 function stable(value: unknown): string {
@@ -98,13 +113,15 @@ function stable(value: unknown): string {
 }
 
 /**
- * Wizard in vier stappen: 1 Apparaten, 2 Verbindingen, 3 Prijzen, 4 Voorbeeld.
- * De wizard schrijft gewone kaart-YAML (inclusief gegenereerde ids en connections);
- * wie liever direct YAML schrijft, kan de wizard gewoon overslaan.
+ * Visual editor with tabs for devices, connections, prices, display and general settings.
+ * It writes ordinary card YAML (including generated ids and connections); writing YAML by hand works just as well.
  */
 export class EnergyFlowCardEditor extends HTMLElement {
   private config: CardConfig = { type: 'custom:energy-flow-card-pro', nodes: [] };
-  private step: Step = 1;
+  private tab: Tab = 'devices';
+  private search = '';
+  /** Collapsed device categories; they are open by default. */
+  private closedCategories = new Set<DeviceCategory>();
   private _hass?: Hass;
   private lastEmitted = '';
   /** Welke uitklapsecties ("Geavanceerd") openstaan; overleeft het opnieuw tekenen van de editor. */
@@ -136,6 +153,7 @@ export class EnergyFlowCardEditor extends HTMLElement {
     this._hass = hass;
     if (this.uiLang !== previousLanguage && this.shadowRoot?.hasChildNodes()) this.render();
     this.applyHassToPickers();
+    this.updateReadings();
     if (this.preview) this.preview.hass = hass;
   }
 
@@ -187,15 +205,20 @@ export class EnergyFlowCardEditor extends HTMLElement {
   // ----- Opbouw -------------------------------------------------------------------------------
 
   private render(): void {
-    const wizard = html('div', { class: 'wizard' }, this.renderTabs());
-    if (this.step === 1) wizard.append(this.renderDevices());
-    else if (this.step === 2) wizard.append(this.renderConnections());
-    else if (this.step === 3) wizard.append(this.renderPricing());
-    else wizard.append(this.renderPreview());
-    wizard.append(this.renderNav());
-
-    this.shadowRoot!.replaceChildren(html('style', {}, editorStyles), wizard);
+    const root = html('div', { class: 'wizard' }, this.renderTabs());
+    this.preview = undefined;
+    const views: Record<Tab, () => HTMLElement> = {
+      devices: () => this.renderDevices(),
+      connections: () => this.renderConnections(),
+      pricing: () => this.renderPricing(),
+      display: () => this.renderDisplay(),
+      general: () => this.renderGeneral(),
+    };
+    root.append(views[this.tab]());
+    this.shadowRoot!.replaceChildren(html('style', {}, editorStyles), root);
     this.applyHassToPickers();
+    this.updateReadings();
+    this.applySearch();
   }
 
   /** Geeft alle Home Assistant entity-pickers het actuele hass-object zonder de editor opnieuw te tekenen. */
@@ -207,31 +230,16 @@ export class EnergyFlowCardEditor extends HTMLElement {
   }
 
   private renderTabs(): HTMLElement {
-    const labels = [t('ed_step_devices', this.uiLang), t('ed_step_connections', this.uiLang), t('ed_step_pricing', this.uiLang), t('ed_step_preview', this.uiLang)];
     const tabs = html('div', { class: 'tabs', role: 'tablist' });
-    labels.forEach((label, i) => {
-      const step = (i + 1) as Step;
-      const tab = html('button', { class: 'tab', role: 'tab', 'aria-selected': String(this.step === step), type: 'button' }, html('span', { class: 'n' }, String(step)), label);
-      tab.addEventListener('click', () => this.goTo(step));
+    for (const name of TABS) {
+      const tab = html('button', { class: 'tab', role: 'tab', 'aria-selected': String(this.tab === name), type: 'button' }, t(TAB_LABELS[name], this.uiLang));
+      tab.addEventListener('click', () => {
+        this.tab = name;
+        this.render();
+      });
       tabs.append(tab);
-    });
+    }
     return tabs;
-  }
-
-  private renderNav(): HTMLElement {
-    const nav = html('div', { class: 'nav' });
-    const back = html('button', { class: 'btn', type: 'button' }, t('ed_back', this.uiLang));
-    back.addEventListener('click', () => this.goTo((this.step - 1) as Step));
-    const next = html('button', { class: 'btn primary', type: 'button' }, t('ed_next', this.uiLang));
-    next.addEventListener('click', () => this.goTo((this.step + 1) as Step));
-    nav.append(this.step > 1 ? back : html('span'), this.step < 4 ? next : html('span'));
-    return nav;
-  }
-
-  private goTo(step: Step): void {
-    if (step < 1 || step > 4) return;
-    this.step = step;
-    this.render();
   }
 
   private entityInput(value: string | undefined, powerOnly: boolean, onChange: (v: string) => void): HTMLElement {
@@ -317,44 +325,66 @@ export class EnergyFlowCardEditor extends HTMLElement {
     this.commit();
   }
 
-  // ----- Stap 1: Apparaten --------------------------------------------------------------------
+  // ----- Devices tab ----------------------------------------------------------------------------
 
   private renderDevices(): HTMLElement {
     const lang = this.uiLang;
-    const wrap = html('div', { class: 'stack' }, html('p', { class: 'hint' }, t('ed_home_auto', lang)));
-
-    const homePower = this.entityInput(this.config.home_power_entity, true, (v) => {
-      if (v) this.config.home_power_entity = v;
-      else delete this.config.home_power_entity;
-      this.commit();
+    const search = html('input', { type: 'text', autocomplete: 'off', placeholder: t('ed_search', lang), 'aria-label': t('ed_search', lang) });
+    search.value = this.search;
+    search.addEventListener('input', () => {
+      this.search = search.value;
+      this.applySearch();
     });
-    wrap.append(this.field(t('ed_home_entity', lang), homePower));
-    wrap.append(this.field(t('ed_home_warning_power', lang), this.numberInput(this.config.home_warning_power, (v) => this.setNumber(this.config as unknown as Record<string, unknown>, 'home_warning_power', v), '50')));
-    const stale = this.numberInput(this.config.stale_minutes, (v) => {
-      if (v === undefined) delete this.config.stale_minutes; // 0 is a valid value: warning off
-      else this.config.stale_minutes = v;
-      this.commit();
-    }, '5');
-    stale.placeholder = '15';
-    wrap.append(this.field(t('ed_stale_minutes', lang), stale));
-
-    this.nodes.forEach((node) => {
-      if (normalizeType(node.type) === 'home') return;
-      wrap.append(this.renderDevice(node));
-    });
-
     const add = html('button', { class: 'btn primary', type: 'button' }, `+ ${t('ed_add_device', lang)}`);
     add.addEventListener('click', () => this.addDevice());
-    const importButton = html('button', { class: 'btn', type: 'button' }, t('ed_import_energy', lang));
-    importButton.addEventListener('click', () => void this.importFromEnergyDashboard());
-    wrap.append(html('div', { class: 'row' }, add, importButton));
-    wrap.append(html('p', { class: 'hint' }, this.importMessage ?? t('ed_import_hint', lang)));
+    const wrap = html('div', { class: 'stack' }, html('div', { class: 'toolbar' }, search, add), html('p', { class: 'hint' }, t('ed_home_auto', lang)));
 
-    wrap.append(this.renderGroups());
+    const resolved = this.resolve();
+    const graph = typeof resolved === 'string' ? undefined : resolved;
+    if (typeof resolved === 'string') wrap.append(html('div', { class: 'error' }, resolved));
+    const devices = this.nodes.filter((n) => normalizeType(n.type) !== 'home');
+    for (const category of DEVICE_CATEGORIES) {
+      const members = devices.filter((n) => deviceCategory(n.type) === category);
+      if (!members.length) continue;
+      const box = html('details', { class: 'category', 'data-category': category }, html('summary', {}, `${t(`ed_cat_${category}`, lang)} (${members.length})`));
+      box.open = !this.closedCategories.has(category);
+      box.addEventListener('toggle', () => {
+        if (this.search) return; // opened by the search, not by the user
+        if (box.open) this.closedCategories.delete(category);
+        else this.closedCategories.add(category);
+      });
+      const list = html('div', { class: 'stack' });
+      for (const { node, depth } of deviceTree(members, graph)) list.append(this.renderDevice(node, depth));
+      box.append(list);
+      wrap.append(box);
+    }
     return wrap;
   }
 
-  private renderDevice(node: NodeConfig): HTMLElement {
+  /** One line per device; the form is only built when the line is opened. */
+  private renderDevice(node: NodeConfig, depth: number): HTMLElement {
+    const key = `device:${node.id ?? ''}`;
+    const title = html('span', { class: 'title' }, node.name || node.id || '');
+    const reading = html('span', { class: 'reading', 'data-state-of': node.power_entity ?? '' });
+    const summary = html('summary', {}, title, reading);
+    const item = html('details', { class: 'item', 'data-id': node.id ?? '', style: depth ? `margin-left:${depth * 18}px` : undefined }, summary);
+    const build = () => {
+      if (item.querySelector('.body')) return;
+      item.append(this.renderDeviceForm(node, title, reading));
+      this.applyHassToPickers();
+    };
+    item.open = this.openSections.has(key);
+    if (item.open) build();
+    item.addEventListener('toggle', () => {
+      if (item.open) {
+        this.openSections.add(key);
+        build();
+      } else this.openSections.delete(key);
+    });
+    return item;
+  }
+
+  private renderDeviceForm(node: NodeConfig, title: HTMLElement, reading: HTMLElement): HTMLElement {
     const lang = this.uiLang;
     const type = normalizeType(node.type) ?? 'consumer';
 
@@ -367,6 +397,7 @@ export class EnergyFlowCardEditor extends HTMLElement {
     // Config pas doorgeven als het veld klaar is. Zo kan Home Assistant de editor niet na de eerste letter vervangen.
     name.addEventListener('change', () => {
       node.name = name.value.trim();
+      title.textContent = node.name || node.id || '';
       replaceNameReferences(this.config, node, previousName);
       if (node.name) previousName = node.name;
       this.commit();
@@ -384,34 +415,38 @@ export class EnergyFlowCardEditor extends HTMLElement {
     const remove = html('button', { class: 'btn danger', type: 'button', 'aria-label': t('ed_remove', lang) }, t('ed_remove', lang));
     remove.addEventListener('click', () => this.removeDevice(node));
 
-    const power = this.entityInput(node.power_entity, true, (v) => this.setOrDelete(node, 'power_entity', v));
+    const power = this.entityInput(node.power_entity, true, (v) => {
+      this.setOrDelete(node, 'power_entity', v);
+      reading.setAttribute('data-state-of', v);
+      this.updateReadings();
+    });
 
-    const advanced = html('div', { class: 'stack' });
+    const values = html('div', { class: 'stack' });
     for (const key of advancedFieldsFor(type)) {
       const input = this.entityInput(node[key] as string | undefined, POWER_FIELDS.has(key), (v) => this.setOrDelete(node, key, v));
-      advanced.append(this.field(t(fieldLabelKey(key, type), lang), input));
-      if (type === 'grid' && key === 'phase_l1_power_entity') advanced.append(html('p', { class: 'hint phase-hint' }, t('phase_l1_auto_hint', lang)));
+      values.append(this.field(t(fieldLabelKey(key, type), lang), input));
+      if (type === 'grid' && key === 'phase_l1_power_entity') values.append(html('p', { class: 'hint phase-hint' }, t('phase_l1_auto_hint', lang)));
     }
-    advanced.append(this.iconPicker(node.icon, (value) => {
+
+    const options = html('div', { class: 'stack' });
+    options.append(this.iconPicker(node.icon, (value) => {
       if (value) node.icon = value;
       else delete node.icon;
       this.commit();
       this.render();
     }));
-
     const record = node as unknown as Record<string, unknown>;
     if (type === 'battery') {
-      advanced.append(html('div', { class: 'row' },
+      options.append(html('div', { class: 'row' },
         this.field(t('ed_capacity_kwh', lang), this.numberInput(node.capacity_kwh, (v) => this.setNumber(record, 'capacity_kwh', v), '0.1')),
         this.field(t('ed_min_soc', lang), this.numberInput(node.min_soc, (v) => this.setNumber(record, 'min_soc', v))),
         this.field(t('ed_max_soc', lang), this.numberInput(node.max_soc, (v) => this.setNumber(record, 'max_soc', v))),
       ));
     }
     if (type !== 'gas') {
-      advanced.append(this.field(t('ed_warning_power', lang), this.numberInput(node.warning_power, (v) => this.setNumber(record, 'warning_power', v), '50')));
+      options.append(this.field(t('ed_warning_power', lang), this.numberInput(node.warning_power, (v) => this.setNumber(record, 'warning_power', v), '50')));
     }
-    if (type === 'gas') advanced.append(html('p', { class: 'hint' }, t('ed_gas_hint', lang)));
-
+    if (type === 'gas') options.append(html('p', { class: 'hint' }, t('ed_gas_hint', lang)));
     const invert = html('input', { type: 'checkbox' });
     invert.checked = node.invert === true;
     invert.addEventListener('change', () => {
@@ -419,7 +454,7 @@ export class EnergyFlowCardEditor extends HTMLElement {
       else delete node.invert;
       this.commit();
     });
-    advanced.append(html('label', { class: 'check' }, invert, t('ed_invert', lang)));
+    options.append(html('label', { class: 'check' }, invert, t('ed_invert', lang)));
 
     // Verbruikers kunnen direct aan Home, achter een backup of achter een andere verbruiker hangen.
     // Kandidaten die een lus zouden maken worden niet aangeboden.
@@ -430,7 +465,7 @@ export class EnergyFlowCardEditor extends HTMLElement {
       return !this.wouldCreateParentLoop(node, candidate);
     });
     let parent: HTMLElement | undefined;
-    if (roleOf(type) === 'consumer' && type !== 'backup') {
+    if (hasSingleFeed(type)) {
       const parentSelect = html('select');
       parentSelect.append(html('option', { value: 'home' }, t('home', lang)));
       for (const candidate of parentCandidates) {
@@ -446,12 +481,44 @@ export class EnergyFlowCardEditor extends HTMLElement {
 
     return html(
       'div',
-      { class: 'device' },
+      { class: 'body' },
       html('div', { class: 'row' }, this.field(t('ed_name', lang), name), this.field(t('ed_type', lang), select)),
-      ...(parent ? [html('div', { class: 'row' }, parent)] : []),
-      html('div', { class: 'row' }, this.field(t('ed_power_entity', lang), power), remove),
-      this.section(`advanced:${node.id ?? ''}`, t('ed_advanced', lang), advanced),
+      this.field(t('ed_power_entity', lang), power),
+      ...(parent ? [parent] : []),
+      ...(values.children.length ? [this.section(`values:${node.id ?? ''}`, t('ed_values', lang), values)] : []),
+      this.section(`options:${node.id ?? ''}`, t('ed_options', lang), options),
+      html('div', { class: 'row' }, remove),
     );
+  }
+
+  /** Shows the current value (or a problem) of each device's power sensor in its line. */
+  private updateReadings(): void {
+    if (!this._hass) return;
+    this.shadowRoot?.querySelectorAll<HTMLElement>('[data-state-of]').forEach((el) => {
+      const id = el.getAttribute('data-state-of')!;
+      const entity = id ? this._hass!.states[id] : undefined;
+      const problem = !!id && (!entity || entity.state === 'unavailable' || entity.state === 'unknown');
+      const unit = entity?.attributes?.unit_of_measurement;
+      setText(el, problem ? '!' : entity ? `${entity.state}${unit ? ` ${unit}` : ''}` : '—');
+      el.classList.toggle('problem', problem);
+      el.title = problem ? id : '';
+    });
+  }
+
+  /** Hides devices that do not match the search; no redraw, so the search field keeps its focus. */
+  private applySearch(): void {
+    const needle = this.search.trim().toLowerCase();
+    this.shadowRoot?.querySelectorAll<HTMLDetailsElement>('.category').forEach((box) => {
+      let hits = 0;
+      box.querySelectorAll<HTMLElement>('.item').forEach((item) => {
+        const node = this.nodes.find((n) => n.id === item.getAttribute('data-id'));
+        const match = !needle || [node?.name, node?.id, node?.power_entity].some((v) => v?.toLowerCase().includes(needle));
+        item.hidden = !match;
+        if (match) hits++;
+      });
+      box.hidden = hits === 0;
+      box.open = needle ? true : !this.closedCategories.has(box.getAttribute('data-category') as DeviceCategory);
+    });
   }
 
   private iconPicker(current: string | undefined, onChange: (value: string) => void): HTMLElement {
@@ -497,11 +564,12 @@ export class EnergyFlowCardEditor extends HTMLElement {
       const group: DeviceGroupConfig = { id: generateId(name, new Set(this.groups.map((g) => g.id ?? ''))), name, display: 'grouped', members: [] };
       this.groups.push(group);
       this.draftGroups.add(group);
+      this.openSections.add(`group:${group.id}`);
       this.commit();
       this.render();
     });
     box.append(add);
-    return this.section('groups', t('ed_groups', lang), box);
+    return box;
   }
 
   private renderGroup(group: DeviceGroupConfig, index: number): HTMLElement {
@@ -540,12 +608,16 @@ export class EnergyFlowCardEditor extends HTMLElement {
     }
 
     const icon = this.iconPicker(group.icon, (value) => { group.icon = value || undefined; this.commit(); this.render(); });
-    return html(
-      'div', { class: 'device' },
-      html('div', { class: 'row' }, this.field(t('ed_group_name', lang), name), this.field(t('ed_group_display', lang), display)),
-      this.field(t('ed_group_members', lang), members),
-      icon,
-      remove,
+    return this.section(
+      `group:${group.id ?? index}`,
+      `${group.name || group.id} (${group.members?.length ?? 0})`,
+      html(
+        'div', { class: 'device' },
+        html('div', { class: 'row' }, this.field(t('ed_group_name', lang), name), this.field(t('ed_group_display', lang), display)),
+        this.field(t('ed_group_members', lang), members),
+        icon,
+        remove,
+      ),
     );
   }
 
@@ -557,20 +629,22 @@ export class EnergyFlowCardEditor extends HTMLElement {
     this.nodes.push(node);
     // Bestaat er al een handmatige lijst met verbindingen, dan sluit een nieuw apparaat automatisch aan op Home.
     if (this.config.connections) this.config.connections.push(this.homeConnection(node.id!, 'consumer'));
+    this.search = '';
+    this.closedCategories.delete('consumers');
+    this.openSections.add(`device:${node.id}`);
     this.commit();
     this.render();
-    this.focusLastDevice();
+    this.focusDevice(node, 'input[type="text"]');
   }
 
-  /** Na "apparaat toevoegen": scrol naar het nieuwe apparaat en zet de cursor in het naamveld. */
-  private focusLastDevice(): void {
-    const devices = this.shadowRoot?.querySelectorAll('.device');
-    const last = devices?.[devices.length - 1];
-    const name = last?.querySelector<HTMLInputElement>('input[type="text"]');
-    if (!last || !name) return;
-    name.focus();
-    name.select();
-    last.scrollIntoView({ block: 'nearest' });
+  /** Scrolls to a device and puts the cursor on one of its controls. */
+  private focusDevice(node: NodeConfig, selector: string): void {
+    const item = [...(this.shadowRoot?.querySelectorAll('.item') ?? [])].find((el) => el.getAttribute('data-id') === node.id);
+    const control = item?.querySelector<HTMLInputElement | HTMLSelectElement>(selector);
+    if (!control) return;
+    control.focus();
+    if (control instanceof HTMLInputElement) control.select();
+    item!.scrollIntoView({ block: 'nearest' });
   }
 
   /** Zou `node` onder `candidate` hangen een lus maken? */
@@ -593,29 +667,10 @@ export class EnergyFlowCardEditor extends HTMLElement {
 
   /** Hang een apparaat aan Home, een backup of een andere verbruiker, ook bij handmatige verbindingen. */
   private setParent(node: NodeConfig, parentId: string): void {
-    if (parentId === 'home') delete node.connected_to;
+    const resolved = this.resolve();
+    if (typeof resolved !== 'string') setFeed(this.config, resolved, node, parentId);
+    else if (parentId === 'home') delete node.connected_to;
     else node.connected_to = parentId;
-
-    if (this.config.connections) {
-      const resolved = this.resolve();
-      if (typeof resolved !== 'string') {
-        const me = resolved.nodes.find((n) => n.config === node);
-        const home = resolved.nodes.find((n) => n.role === 'home');
-        const parent = parentId === 'home' ? home : resolved.nodes.find((n) => n.id === parentId);
-        if (me && parent) {
-          const keep: ConnectionConfig[] = [];
-          resolved.connections.forEach((c, i) => {
-            const raw = this.config.connections![i];
-            if (!raw) return;
-            const from = resolved.nodes.find((n) => n.id === c.from);
-            const isIncomingParentLink = c.to === me.id && from && (from.role === 'home' || from.type === 'backup' || from.role === 'consumer');
-            if (!isIncomingParentLink) keep.push(raw);
-          });
-          keep.push({ from: parent.id, to: me.id });
-          this.config.connections = keep;
-        }
-      }
-    }
     this.commit();
     this.render();
   }
@@ -685,9 +740,7 @@ export class EnergyFlowCardEditor extends HTMLElement {
     this.commit();
     this.render();
     // Het opnieuw tekenen haalt de focus weg; zet die terug op het keuzemenu van dit apparaat.
-    const devices = [...(this.shadowRoot?.querySelectorAll('.device') ?? [])];
-    const index = this.nodes.filter((n) => normalizeType(n.type) !== 'home').indexOf(node);
-    devices[index]?.querySelector('select')?.focus();
+    this.focusDevice(node, 'select');
   }
 
   /** Verbinding tussen een node en Home in de natuurlijke richting voor dat type. */
@@ -695,7 +748,7 @@ export class EnergyFlowCardEditor extends HTMLElement {
     return roleOf(type) === 'consumer' ? { from: 'home', to: nodeId } : { from: nodeId, to: 'home' };
   }
 
-  // ----- Stap 2: Verbindingen -----------------------------------------------------------------
+  // ----- Connections tab ------------------------------------------------------------------------
 
   private renderConnections(): HTMLElement {
     const lang = this.uiLang;
@@ -707,13 +760,15 @@ export class EnergyFlowCardEditor extends HTMLElement {
     const nameOf = (id: string) => resolved.nodes.find((n) => n.id === id)?.name ?? (id === home.id ? t('home', lang) : id);
     const linked = (a: string, b: string) => resolved.connections.some((c) => (c.from === a && c.to === b) || (c.from === b && c.to === a));
 
-    const wrap = html('div', { class: 'stack' }, html('h3', {}, t('ed_connected_home', lang)));
+    const homeLinks = html('div', {});
     for (const device of devices) {
       const box = html('input', { type: 'checkbox' });
       box.checked = linked(device.id, home.id);
       box.addEventListener('change', () => this.toggleHomeLink(device.id, box.checked));
-      wrap.append(html('label', { class: 'check' }, box, nameOf(device.id)));
+      homeLinks.append(html('label', { class: 'check' }, box, nameOf(device.id)));
     }
+    const count = devices.filter((d) => linked(d.id, home.id)).length;
+    const wrap = html('div', { class: 'stack' }, this.section('homeLinks', `${t('ed_connected_home', lang)} (${count})`, homeLinks));
 
     wrap.append(html('h3', {}, t('ed_other_connections', lang)));
     const list = html('ul', { class: 'list' });
@@ -735,6 +790,7 @@ export class EnergyFlowCardEditor extends HTMLElement {
     const add = html('button', { class: 'btn', type: 'button' }, t('ed_add_connection', lang));
     add.addEventListener('click', () => this.addConnection(from.value, to.value));
     wrap.append(html('div', { class: 'row' }, this.field(t('ed_from', lang), from), this.field(t('ed_to', lang), to), add));
+    wrap.append(this.renderGroups());
     return wrap;
   }
 
@@ -750,6 +806,11 @@ export class EnergyFlowCardEditor extends HTMLElement {
     const home = resolved.nodes.find((n) => n.role === 'home')!;
     const node = resolved.nodes.find((n) => n.id === nodeId)!;
     const list = this.explicitConnections(resolved);
+    // A consumer has one feed: connecting it to Home replaces its parent.
+    if (on && hasSingleFeed(node.type)) {
+      this.setParent(node.config, home.id);
+      return;
+    }
     const isPair = (c: { from: string; to: string }) => (c.from === nodeId && c.to === home.id) || (c.from === home.id && c.to === nodeId);
     if (on) {
       if (!resolved.connections.some(isPair)) list.push(this.homeConnection(nodeId, node.type));
@@ -764,7 +825,14 @@ export class EnergyFlowCardEditor extends HTMLElement {
     const resolved = this.resolve();
     if (typeof resolved === 'string' || from === to) return;
     if (resolved.connections.some((c) => (c.from === from && c.to === to) || (c.from === to && c.to === from))) return;
-    this.explicitConnections(resolved).push({ from, to });
+    this.explicitConnections(resolved);
+    const source = resolved.nodes.find((n) => n.id === from);
+    const target = resolved.nodes.find((n) => n.id === to);
+    if (source && target && hasSingleFeed(target.type) && (source.role === 'consumer' || source.type === 'backup')) {
+      if (!this.wouldCreateParentLoop(target.config, source.config)) this.setParent(target.config, from);
+      return;
+    }
+    this.config.connections!.push({ from, to });
     this.commit();
     this.render();
   }
@@ -967,30 +1035,21 @@ export class EnergyFlowCardEditor extends HTMLElement {
     );
   }
 
-  private renderPreview(): HTMLElement {
+  private checkbox(label: string, checked: boolean, onChange: (checked: boolean) => void): HTMLElement {
+    const box = html('input', { type: 'checkbox' });
+    box.checked = checked;
+    box.addEventListener('change', () => {
+      onChange(box.checked);
+      this.commit();
+      this.render();
+    });
+    return html('label', { class: 'check' }, box, label);
+  }
+
+  // ----- Display tab ----------------------------------------------------------------------------
+
+  private renderDisplay(): HTMLElement {
     const lang = this.uiLang;
-    const resolved = this.resolve();
-    if (typeof resolved === 'string') return this.errorBox(resolved);
-    if (resolved.nodes.length <= 1 && !resolved.demo) return html('p', { class: 'hint' }, t('ed_add_first', lang));
-
-    const demo = html('input', { type: 'checkbox' });
-    demo.checked = this.config.demo === true;
-    demo.addEventListener('change', () => {
-      if (demo.checked) this.config.demo = true;
-      else delete this.config.demo;
-      this.commit();
-      this.render();
-    });
-
-    const historyBar = html('input', { type: 'checkbox' });
-    historyBar.checked = this.config.show_history_bar !== false;
-    historyBar.addEventListener('change', () => {
-      if (historyBar.checked) delete this.config.show_history_bar;
-      else this.config.show_history_bar = false;
-      this.commit();
-      this.render();
-    });
-
     const layoutSelect = html('select');
     for (const [value, key] of [
       ['flow', 'ed_layout_flow'],
@@ -1004,34 +1063,69 @@ export class EnergyFlowCardEditor extends HTMLElement {
     }
     layoutSelect.addEventListener('change', () => {
       const layout = { ...(this.config.layout ?? {}) };
-      if (layoutSelect.value === 'circle') layout.mode = 'circle';
-      else if (layoutSelect.value === 'straight') layout.mode = 'straight';
-      else layout.mode = 'flow';
-      if (Object.keys(layout).length > 0) this.config.layout = layout;
-      else delete this.config.layout;
+      layout.mode = layoutSelect.value === 'circle' ? 'circle' : layoutSelect.value === 'straight' ? 'straight' : 'flow';
+      this.config.layout = layout;
       this.commit();
       this.render();
     });
 
-    const card = document.createElement('energy-flow-card-pro') as HTMLElement & { hass?: Hass; setConfig(c: unknown): void };
-    try {
-      card.setConfig(emittableConfig(this.config, this.draftGroups));
-    } catch (err) {
-      return this.errorBox(err instanceof Error ? err.message : String(err));
+    const historyBar = this.checkbox(t('ed_show_history_bar', lang), this.config.show_history_bar !== false, (checked) => {
+      if (checked) delete this.config.show_history_bar;
+      else this.config.show_history_bar = false;
+    });
+
+    const wrap = html('div', { class: 'stack' }, this.field(t('ed_layout', lang), layoutSelect), this.renderSize(), historyBar, this.renderColors());
+
+    const resolved = this.resolve();
+    if (typeof resolved === 'string') {
+      wrap.append(this.errorBox(resolved));
+    } else if (resolved.nodes.length <= 1 && !resolved.demo) {
+      wrap.append(html('p', { class: 'hint' }, t('ed_add_first', lang)));
+    } else {
+      const card = document.createElement('energy-flow-card-pro') as HTMLElement & { hass?: Hass; setConfig(c: unknown): void };
+      try {
+        card.setConfig(emittableConfig(this.config, this.draftGroups));
+        if (this._hass) card.hass = this._hass;
+        this.preview = card;
+        wrap.append(html('p', { class: 'hint' }, t('ed_preview_hint', lang)), card);
+      } catch (err) {
+        wrap.append(this.errorBox(err instanceof Error ? err.message : String(err)));
+      }
     }
-    if (this._hass) card.hass = this._hass;
-    this.preview = card;
+    return wrap;
+  }
+
+  // ----- General tab ----------------------------------------------------------------------------
+
+  private renderGeneral(): HTMLElement {
+    const lang = this.uiLang;
+    const homePower = this.entityInput(this.config.home_power_entity, true, (v) => {
+      if (v) this.config.home_power_entity = v;
+      else delete this.config.home_power_entity;
+      this.commit();
+    });
+    const homeWarning = this.numberInput(this.config.home_warning_power, (v) => this.setNumber(this.config as unknown as Record<string, unknown>, 'home_warning_power', v), '50');
+    const stale = this.numberInput(this.config.stale_minutes, (v) => {
+      if (v === undefined) delete this.config.stale_minutes; // 0 is a valid value: warning off
+      else this.config.stale_minutes = v;
+      this.commit();
+    }, '5');
+    stale.placeholder = '15';
+    const importButton = html('button', { class: 'btn', type: 'button' }, t('ed_import_energy', lang));
+    importButton.addEventListener('click', () => void this.importFromEnergyDashboard());
 
     return html(
       'div',
       { class: 'stack' },
-      html('p', { class: 'hint' }, t('ed_preview_hint', lang)),
-      this.field(t('ed_layout', lang), layoutSelect),
-      this.renderSize(),
-      this.renderColors(),
-      card,
-      html('label', { class: 'check' }, historyBar, t('ed_show_history_bar', lang)),
-      html('label', { class: 'check' }, demo, t('ed_demo', lang)),
+      this.field(t('ed_home_entity', lang), homePower),
+      this.field(t('ed_home_warning_power', lang), homeWarning),
+      this.field(t('ed_stale_minutes', lang), stale),
+      this.checkbox(t('ed_demo', lang), this.config.demo === true, (checked) => {
+        if (checked) this.config.demo = true;
+        else delete this.config.demo;
+      }),
+      html('div', { class: 'row' }, importButton),
+      html('p', { class: 'hint' }, this.importMessage ?? t('ed_import_hint', lang)),
     );
   }
 
