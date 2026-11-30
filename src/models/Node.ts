@@ -11,6 +11,7 @@ export interface ExtraEntity {
 export type AdvancedField =
   | 'production_entity'
   | 'soc_entity'
+  | 'mode_entity'
   | 'charge_power_entity'
   | 'discharge_power_entity'
   | 'voltage_entity'
@@ -111,6 +112,7 @@ export function advancedFieldsFor(type: NodeType): AdvancedField[] {
     case 'battery':
       return [
         'soc_entity',
+        'mode_entity',
         'charge_power_entity',
         'discharge_power_entity',
         'voltage_entity',

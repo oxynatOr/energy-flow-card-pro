@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ConfigError, normalizeConfig } from '../src/config/CardConfig';
 import { computeDiagnostics, type DiagnosticOptions } from '../src/helpers/diagnosticsHelper';
+import { entityStateText } from '../src/helpers/entityState';
+import { advancedFieldsFor } from '../src/models/Node';
 import type { Hass } from '../src/types/hass';
 
 const NOW = Date.parse('2026-06-01T12:00:00Z');
@@ -35,4 +37,14 @@ test('stale_minutes changes the limit and 0 switches the warning off', () => {
   assert.equal(normalizeConfig({ demo: true, stale_minutes: 0 }, 'en').staleMinutes, 0);
   assert.equal(normalizeConfig({ demo: true, stale_minutes: 45 }, 'en').staleMinutes, 45);
   assert.throws(() => normalizeConfig({ demo: true, stale_minutes: -1 }, 'en'), ConfigError);
+});
+
+test('battery has a mode entity, shown as the translated state', () => {
+  assert.ok(advancedFieldsFor('battery').includes('mode_entity'));
+  const states = { 'sensor.mode': entity('optimized'), 'sensor.gone': entity('unavailable') };
+  assert.equal(entityStateText({ states }, 'sensor.mode'), 'optimized');
+  assert.equal(entityStateText({ states, formatEntityState: () => 'Optimiert' }, 'sensor.mode'), 'Optimiert');
+  assert.equal(entityStateText({ states }, 'sensor.gone'), undefined);
+  assert.equal(entityStateText({ states }, 'sensor.none'), undefined);
+  assert.equal(entityStateText(undefined, 'sensor.mode'), undefined);
 });
