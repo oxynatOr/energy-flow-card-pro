@@ -1,7 +1,7 @@
 import { DIMENSION_UNITS, parseDimension, type Dimension } from '../helpers/cardSize';
 import { CardConfig, ColorConfig, DeviceGroupConfig, PricingConfig, ResolvedConfig, normalizeConfig } from '../config/CardConfig';
 import { hassLanguage, t } from '../helpers/i18n';
-import { DEVICE_CATEGORIES, deviceCategory, deviceTree, emittableConfig, fieldUnit, hasSingleFeed, removeFromGroups, replaceNameReferences, setFeed, type DeviceCategory } from '../helpers/editorConfig';
+import { DEVICE_CATEGORIES, deviceCategory, deviceTree, emittableConfig, fieldUnit, hasSingleFeed, modeStates, removeFromGroups, replaceNameReferences, setFeed, type DeviceCategory } from '../helpers/editorConfig';
 import type { ConnectionConfig } from '../models/Connection';
 import { NodeConfig, advancedFieldsFor, fieldLabelKey, generateId } from '../models/Node';
 import { html, setText } from '../renderer/dom';
@@ -423,13 +423,18 @@ export class EnergyFlowCardEditor extends HTMLElement {
 
     const values = html('div', { class: 'stack' });
     for (const key of advancedFieldsFor(type)) {
-      const input = this.entityInput(node[key] as string | undefined, POWER_FIELDS.has(key), (v) => this.setOrDelete(node, key, v));
+      const input = this.entityInput(node[key] as string | undefined, POWER_FIELDS.has(key), (v) => {
+        this.setOrDelete(node, key, v);
+        if (key === 'mode_entity') this.render();
+      });
+      if (key === 'mode_entity') (input as HTMLElement & { includeDomains?: string[] }).includeDomains = ['sensor', 'select', 'input_select'];
       const unit = fieldUnit(key);
       if (key === 'charge_power_entity') values.append(html('p', { class: 'hint' }, t('ed_battery_power_hint', lang)));
       // "Production" is a second power sensor, not an energy counter; say so in the editor.
       const label = key === 'production_entity' ? t('ed_production', lang) : t(fieldLabelKey(key, type), lang);
       values.append(this.field(`${label}${unit ? ` (${unit})` : ''}`, input));
       if (key === 'production_entity') values.append(html('p', { class: 'hint' }, t('ed_production_hint', lang)));
+      if (key === 'mode_entity' && node.mode_entity) values.append(this.modeIconFields(node));
       if (type === 'grid' && key === 'phase_l1_power_entity') values.append(html('p', { class: 'hint phase-hint' }, t('phase_l1_auto_hint', lang)));
     }
 
@@ -460,6 +465,7 @@ export class EnergyFlowCardEditor extends HTMLElement {
       this.commit();
     });
     options.append(html('label', { class: 'check' }, invert, t('ed_invert', lang)));
+    options.append(this.extraEntityFields(node));
 
     // Verbruikers kunnen direct aan Home, achter een backup of achter een andere verbruiker hangen.
     // Kandidaten die een lus zouden maken worden niet aangeboden.
@@ -494,6 +500,67 @@ export class EnergyFlowCardEditor extends HTMLElement {
       this.section(`options:${node.id ?? ''}`, t('ed_options', lang), options),
       html('div', { class: 'row' }, remove),
     );
+  }
+
+  /** One icon field per state of the battery's mode entity. */
+  private modeIconFields(node: NodeConfig): HTMLElement {
+    const lang = this.uiLang;
+    const states = modeStates(node.mode_entity ? this._hass?.states[node.mode_entity] : undefined, node.mode_icons);
+    const box = html('div', { class: 'stack' }, html('p', { class: 'hint' }, t('ed_mode_icons_hint', lang)));
+    for (const state of states) {
+      const input = html('input', { type: 'text', placeholder: 'mdi:cog-outline', autocomplete: 'off', spellcheck: 'false' });
+      input.value = node.mode_icons?.[state] ?? '';
+      input.addEventListener('change', () => {
+        const icons = { ...(node.mode_icons ?? {}) };
+        if (input.value.trim()) icons[state] = input.value.trim();
+        else delete icons[state];
+        if (Object.keys(icons).length) node.mode_icons = icons;
+        else delete node.mode_icons;
+        this.commit();
+      });
+      box.append(this.field(state, input));
+    }
+    return this.section(`modeIcons:${node.id ?? ''}`, t('ed_mode_icons', lang), box);
+  }
+
+  /** Additional entities listed in the device popup; the empty picker at the end adds one. */
+  private extraEntityFields(node: NodeConfig): HTMLElement {
+    const lang = this.uiLang;
+    const entries = node.entities ?? [];
+    const store = (next: NonNullable<NodeConfig['entities']>) => {
+      if (next.length) node.entities = next;
+      else delete node.entities;
+      this.commit();
+      this.render();
+    };
+    const anyEntity = (value: string | undefined, onChange: (v: string) => void) => {
+      const picker = this.entityInput(value, false, onChange);
+      (picker as HTMLElement & { includeDomains?: string[] }).includeDomains = undefined;
+      return picker;
+    };
+    const box = html('div', { class: 'stack' }, html('h3', {}, t('ed_extra_entities', lang)));
+    entries.forEach((entry, index) => {
+      const name = html('input', { type: 'text', autocomplete: 'off' });
+      name.value = entry.name ?? '';
+      name.addEventListener('change', () => {
+        if (name.value.trim()) entry.name = name.value.trim();
+        else delete entry.name;
+        this.commit();
+      });
+      const remove = html('button', { class: 'btn danger', type: 'button' }, t('ed_remove', lang));
+      remove.addEventListener('click', () => store(entries.filter((_, i) => i !== index)));
+      box.append(
+        anyEntity(entry.entity, (v) => {
+          if (v === entry.entity) return;
+          store(v ? entries.map((e, i) => (i === index ? { ...e, entity: v } : e)) : entries.filter((_, i) => i !== index));
+        }),
+        html('div', { class: 'row' }, this.field(t('ed_extra_name', lang), name), remove),
+      );
+    });
+    box.append(this.field(t('ed_extra_add', lang), anyEntity(undefined, (v) => {
+      if (v) store([...entries, { entity: v }]);
+    })));
+    return box;
   }
 
   /** Shows the current value (or a problem) of each device's power sensor in its line. */
@@ -889,7 +956,9 @@ export class EnergyFlowCardEditor extends HTMLElement {
     if ((pricing.mode ?? 'none') === 'none') return wrap;
 
     const currency = html('select');
-    for (const value of ['EUR', 'GBP', 'USD']) {
+    const currencies = ['EUR', 'CHF', 'GBP', 'USD'];
+    if (pricing.currency && !currencies.includes(pricing.currency)) currencies.push(pricing.currency);
+    for (const value of currencies) {
       const option = html('option', { value }, value);
       if ((pricing.currency ?? 'EUR') === value) option.selected = true;
       currency.append(option);
@@ -1084,7 +1153,46 @@ export class EnergyFlowCardEditor extends HTMLElement {
       else this.config.animation = false;
     });
 
-    const wrap = html('div', { class: 'stack' }, this.field(t('ed_layout', lang), layoutSelect), this.renderSize(), animation, historyBar, this.renderColors());
+    const title = html('input', { type: 'text', autocomplete: 'off' });
+    title.value = this.config.title ?? '';
+    title.addEventListener('change', () => {
+      if (title.value.trim()) this.config.title = title.value.trim();
+      else delete this.config.title;
+      this.commit();
+      this.render();
+    });
+
+    const format = html('select');
+    for (const [value, label] of [['w', 'W'], ['kw', 'kW'], ['auto', t('ed_power_format_auto', lang)]] as const) {
+      const option = html('option', { value }, label);
+      if ((this.config.power_format ?? 'w') === value) option.selected = true;
+      format.append(option);
+    }
+    format.addEventListener('change', () => {
+      if (format.value === 'w') delete this.config.power_format;
+      else this.config.power_format = format.value as CardConfig['power_format'];
+      this.commit();
+      this.render();
+    });
+
+    const record = this.config as unknown as Record<string, unknown>;
+    const speed = this.numberInput(this.config.animation_speed, (v) => this.setNumber(record, 'animation_speed', v), '0.1');
+    speed.placeholder = '1';
+    const maxPower = this.numberInput(this.config.max_power, (v) => this.setNumber(record, 'max_power', v), '100');
+    maxPower.placeholder = '5000';
+
+    const wrap = html(
+      'div',
+      { class: 'stack' },
+      this.field(t('ed_title', lang), title),
+      this.field(t('ed_layout', lang), layoutSelect),
+      this.renderSize(),
+      this.field(t('ed_power_format', lang), format),
+      animation,
+      html('div', { class: 'row' }, this.field(t('ed_animation_speed', lang), speed), this.field(t('ed_max_power', lang), maxPower)),
+      historyBar,
+      this.renderColors(),
+    );
 
     const resolved = this.resolve();
     if (typeof resolved === 'string') {
