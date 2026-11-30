@@ -8,6 +8,9 @@
 - Power and gas values use the decimal separator of the Home Assistant language.
 
 ### Changed
+- Visual editor: tabs replace the four-step wizard; devices are collapsed to one line each, grouped by kind and searchable.
+- Giving a consumer a new parent replaces its old connection instead of adding a second one.
+- Voltage and current fields show V and A; the battery power and second power sensor fields are explained.
 - Translations moved to one file per language in `src/i18n/`.
 
 ### Fixed
