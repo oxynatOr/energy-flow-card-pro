@@ -37,6 +37,13 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-11-30: PR-branch `pr/5-stale-warnings`
+
+- **Branch:** `pr/5-stale-warnings` (vanaf `pr/4-card-size`), alleen lokaal: niet gepusht, geen PR. **Versie:** 1.1.0 (niet verhoogd).
+- **Doel:** de wijzigingen in kleinere, logische PR's opsplitsen. Inhoud: zie `CHANGELOG.md` onder Unreleased.
+- **Tests/build (Docker `node:22`):** `npm run check` op deze branch, resultaat: 209 tests geslaagd, 0 mislukt. `dist/` niet opnieuw gebouwd. Deze branch is niet apart in Home Assistant getest.
+- **Vervolgstap:** pushen en PR openen zodra de gebruiker dat vraagt.
+
 ### 2026-11-29: Engelse commentaren naar de fork gepusht
 
 - **Branches:** `fix/review-findings` (`ab52a3c`) en `feat/i18n-de` (`dd347e4` plus deze statusregel) in `oxynatOr/energy-flow-card-pro`. **Versie:** 1.1.0 (niet verhoogd).
