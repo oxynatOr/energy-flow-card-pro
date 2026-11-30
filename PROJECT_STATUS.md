@@ -37,6 +37,14 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-11-30: alle branches als back-up naar de fork gepusht
+
+- **Branches:** `feat/card-size`, `feat/editor-overview` (met deze regel), `pr/2-display-fixes`, `pr/4-card-size`, `pr/5-stale-warnings`, `pr/6-battery`, `pr/7-editor` naar `oxynatOr/energy-flow-card-pro`, op verzoek van de gebruiker. `fix/review-findings` en `feat/i18n-de` stonden er al. Geen PR. **Versie:** 1.1.0 (niet verhoogd).
+- **Gewijzigde bestanden:** `PROJECT_STATUS.md`.
+- **Doel:** back-up. De aanduidingen "alleen lokaal" in eerdere vermeldingen (ook op de andere branches) zijn hiermee achterhaald.
+- **Tests:** geen codewijziging sinds de vorige vermelding.
+- **Vervolgstap:** testen in Home Assistant; PR's pas openen als de gebruiker dat vraagt.
+
 ### 2026-11-30: ontbrekende velden in de editor
 
 - **Branch:** `feat/editor-overview`, alleen lokaal (nog niet in `pr/7-editor`). **Versie:** 1.1.0 (niet verhoogd).
