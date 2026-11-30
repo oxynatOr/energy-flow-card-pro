@@ -497,7 +497,7 @@ export class EnergyFlowCard extends HTMLElement {
     }
 
     if (!cfg.demo) this.applyGasDisplay(cfg, readings);
-    const diagnostics = computeDiagnostics(cfg.nodes, cfg.connections, readings, sourceFlows, cfg.demo ? undefined : this._hass);
+    const diagnostics = computeDiagnostics(cfg.nodes, cfg.connections, readings, sourceFlows, cfg.demo ? undefined : this._hass, { staleMinutes: cfg.staleMinutes });
     applyGroupReadings(cfg.groups, this.groupNodes, readings);
     const displayNodes = this.displayNodes.length ? this.displayNodes : cfg.nodes;
     const displayConnections = this.displayConnections.length ? this.displayConnections : cfg.connections;

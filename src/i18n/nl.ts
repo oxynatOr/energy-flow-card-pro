@@ -133,6 +133,7 @@ export const nl: Messages = {
   ed_layout_straight: "Recht: van boven naar beneden",
   ed_width: 'Breedte',
   ed_height: 'Hoogte',
+  ed_stale_minutes: 'Waarschuwen als een sensor niet verandert (minuten, 0 = uit)',
   ed_auto_size: 'Automatisch schalen naar de beschikbare ruimte',
   ed_size_auto: 'automatisch',
   ed_colors: "Kleuren",

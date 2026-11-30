@@ -330,6 +330,13 @@ export class EnergyFlowCardEditor extends HTMLElement {
     });
     wrap.append(this.field(t('ed_home_entity', lang), homePower));
     wrap.append(this.field(t('ed_home_warning_power', lang), this.numberInput(this.config.home_warning_power, (v) => this.setNumber(this.config as unknown as Record<string, unknown>, 'home_warning_power', v), '50')));
+    const stale = this.numberInput(this.config.stale_minutes, (v) => {
+      if (v === undefined) delete this.config.stale_minutes; // 0 is a valid value: warning off
+      else this.config.stale_minutes = v;
+      this.commit();
+    }, '5');
+    stale.placeholder = '15';
+    wrap.append(this.field(t('ed_stale_minutes', lang), stale));
 
     this.nodes.forEach((node) => {
       if (normalizeType(node.type) === 'home') return;
