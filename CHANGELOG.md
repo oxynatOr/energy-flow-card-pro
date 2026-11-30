@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Changed
+- Editor: the "Production" field is now called "Second power sensor (W, optional)" and explained.
 - Editor: voltage and current fields show V and A; a hint explains when separate charge and discharge sensors are needed.
 - Visual editor: tabs (Devices, Connections, Prices, Display, General) replace the four-step wizard; devices are collapsed to one line each, grouped by kind and searchable. Giving a consumer a new parent replaces its old connection instead of adding a second one.
 

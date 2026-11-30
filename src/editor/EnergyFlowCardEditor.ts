@@ -426,7 +426,10 @@ export class EnergyFlowCardEditor extends HTMLElement {
       const input = this.entityInput(node[key] as string | undefined, POWER_FIELDS.has(key), (v) => this.setOrDelete(node, key, v));
       const unit = fieldUnit(key);
       if (key === 'charge_power_entity') values.append(html('p', { class: 'hint' }, t('ed_battery_power_hint', lang)));
-      values.append(this.field(`${t(fieldLabelKey(key, type), lang)}${unit ? ` (${unit})` : ''}`, input));
+      // "Production" is a second power sensor, not an energy counter; say so in the editor.
+      const label = key === 'production_entity' ? t('ed_production', lang) : t(fieldLabelKey(key, type), lang);
+      values.append(this.field(`${label}${unit ? ` (${unit})` : ''}`, input));
+      if (key === 'production_entity') values.append(html('p', { class: 'hint' }, t('ed_production_hint', lang)));
       if (type === 'grid' && key === 'phase_l1_power_entity') values.append(html('p', { class: 'hint phase-hint' }, t('phase_l1_auto_hint', lang)));
     }
 

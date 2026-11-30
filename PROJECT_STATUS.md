@@ -37,6 +37,13 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-11-30: veld "Productie" in de editor verduidelijkt
+
+- **Branch:** `feat/editor-overview`, alleen lokaal. **Versie:** 1.1.0 (niet verhoogd).
+- **Doel:** `production_entity` in de editor benoemen als tweede vermogenssensor met uitleg. YAML-sleutel en popup ongewijzigd.
+- **Bestanden:** `src/editor/EnergyFlowCardEditor.ts`, `src/i18n/{en,nl,de}.ts`, `CHANGELOG.md`, `PROJECT_STATUS.md`.
+- **Tests:** `npm run check` geslaagd. **Niet** in Home Assistant getest.
+
 ### 2026-11-30: eenheden en batterijuitleg in de editor
 
 - **Branch:** `feat/editor-overview`, alleen lokaal. **Versie:** 1.1.0 (niet verhoogd).
