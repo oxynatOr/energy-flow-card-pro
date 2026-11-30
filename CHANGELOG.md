@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Changed
+- Editor: title, power display, animation speed and maximum, extra popup entities, icons per battery mode and the currency CHF.
 - Editor: checkbox for `animation` on the Display tab.
 - Editor: the "Production" field is now called "Second power sensor (W, optional)" and explained.
 - Editor: voltage and current fields show V and A; a hint explains when separate charge and discharge sensors are needed.

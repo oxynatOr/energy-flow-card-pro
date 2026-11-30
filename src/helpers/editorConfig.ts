@@ -130,3 +130,13 @@ export function fieldUnit(field: string): 'V' | 'A' | undefined {
   if (field.endsWith('voltage_entity')) return 'V';
   return field.endsWith('current_entity') ? 'A' : undefined;
 }
+
+/** States offered for `mode_icons`: the entity's options, its current state and any already configured ones. */
+export function modeStates(
+  entity: { state: string; attributes?: Record<string, unknown> } | undefined,
+  icons: Record<string, string> | undefined,
+): string[] {
+  const options = Array.isArray(entity?.attributes?.options) ? (entity!.attributes!.options as unknown[]).map(String) : [];
+  const current = entity && entity.state !== 'unavailable' && entity.state !== 'unknown' ? [entity.state] : [];
+  return [...new Set([...options, ...current, ...Object.keys(icons ?? {})])];
+}

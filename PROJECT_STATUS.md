@@ -37,6 +37,13 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-11-30: ontbrekende velden in de editor
+
+- **Branch:** `feat/editor-overview`, alleen lokaal (nog niet in `pr/7-editor`). **Versie:** 1.1.0 (niet verhoogd).
+- **Doel:** `title`, `power_format`, `animation_speed`, `max_power`, `entities`, `mode_icons` instelbaar; CHF in de valutakeuze (een andere valuta uit YAML blijft behouden). YAML-sleutels ongewijzigd.
+- **Bestanden:** `tests/editorFields.test.ts` (nieuw), `src/editor/EnergyFlowCardEditor.ts`, `src/helpers/editorConfig.ts`, `src/i18n/{en,nl,de}.ts`, `CHANGELOG.md`, `PROJECT_STATUS.md`.
+- **Tests:** `npm run check` in Docker; **niet** in Home Assistant getest.
+
 ### 2026-11-30: animatie instelbaar in de editor
 
 - **Branch:** `feat/editor-overview`, alleen lokaal (nog niet overgenomen in `pr/7-editor`). **Versie:** 1.1.0 (niet verhoogd).
