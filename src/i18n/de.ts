@@ -127,6 +127,7 @@ export const de: Messages = {
   ed_battery_power_hint: 'Lade- und Entladeleistung nur bei zwei getrennten Sensoren ausfüllen. Bei einem gemeinsamen Sensor beide leer lassen: positiv = Entladen, negativ = Laden. Ist es bei dir andersherum, aktiviere unter „Optionen“ das Umkehren des Vorzeichens.',
   ed_production: 'Zweiter Leistungssensor (W, optional)',
   ed_production_hint: 'Nur für eine zusätzliche Zeile im Popup, z. B. DC-Leistung. Gilt für das Gerät selbst, wenn oben kein Leistungssensor eingetragen ist.',
+  ed_animation: 'Energiefluss animieren (sonst Pfeile)',
   ed_search: 'Geräte suchen…',
   ed_values: 'Messwerte',
   ed_options: 'Optionen',
