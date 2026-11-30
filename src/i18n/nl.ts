@@ -127,6 +127,7 @@ export const nl: Messages = {
   ed_battery_power_hint: 'Laad- en ontlaadvermogen zijn alleen nodig bij twee losse sensoren. Laat beide leeg bij één gecombineerde sensor: positief = ontladen, negatief = laden. Is dat bij jou andersom, zet dan bij Opties het teken om.',
   ed_production: 'Tweede vermogenssensor (W, optioneel)',
   ed_production_hint: 'Alleen voor een extra regel in de popup, bijvoorbeeld DC-vermogen. Wordt voor het apparaat zelf gebruikt als hierboven geen vermogenssensor staat.',
+  ed_animation: 'Energiestroom animeren (anders pijlen)',
   ed_search: 'Apparaten zoeken…',
   ed_values: 'Meetwaarden',
   ed_options: 'Opties',

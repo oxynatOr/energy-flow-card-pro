@@ -1079,7 +1079,12 @@ export class EnergyFlowCardEditor extends HTMLElement {
       else this.config.show_history_bar = false;
     });
 
-    const wrap = html('div', { class: 'stack' }, this.field(t('ed_layout', lang), layoutSelect), this.renderSize(), historyBar, this.renderColors());
+    const animation = this.checkbox(t('ed_animation', lang), this.config.animation !== false, (checked) => {
+      if (checked) delete this.config.animation;
+      else this.config.animation = false;
+    });
+
+    const wrap = html('div', { class: 'stack' }, this.field(t('ed_layout', lang), layoutSelect), this.renderSize(), animation, historyBar, this.renderColors());
 
     const resolved = this.resolve();
     if (typeof resolved === 'string') {

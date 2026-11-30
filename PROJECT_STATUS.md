@@ -37,6 +37,13 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-11-30: animatie instelbaar in de editor
+
+- **Branch:** `feat/editor-overview`, alleen lokaal (nog niet overgenomen in `pr/7-editor`). **Versie:** 1.1.0 (niet verhoogd).
+- **Doel:** aankruisvak voor `animation` op het tabblad Weergave.
+- **Bestanden:** `src/editor/EnergyFlowCardEditor.ts`, `src/i18n/{en,nl,de}.ts`, `CHANGELOG.md`, `PROJECT_STATUS.md`.
+- **Tests:** `npm run check` in Docker. **Niet** in Home Assistant getest.
+
 ### 2026-11-30: veld "Productie" in de editor verduidelijkt
 
 - **Branch:** `feat/editor-overview`, alleen lokaal. **Versie:** 1.1.0 (niet verhoogd).
