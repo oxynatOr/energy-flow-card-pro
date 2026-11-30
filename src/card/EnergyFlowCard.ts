@@ -172,7 +172,7 @@ export class EnergyFlowCard extends HTMLElement {
         const compact = width < 700;
         if (compact === this.compactMobile) return;
         this.compactMobile = compact;
-        if (!compact) this.mobileFocusId = undefined;
+        if (!compact && !this.config?.focusHierarchy) this.mobileFocusId = undefined;
         this.closePopup();
         this.buildStructure();
         this.update();
@@ -250,7 +250,7 @@ export class EnergyFlowCard extends HTMLElement {
     } else {
       if (cfg.demo) stage.append(html('div', { class: 'badge' }, t('demo_badge', this.language)));
       if (cfg.pricing.mode !== 'none') stage.append(this.buildPriceBadge(cfg));
-      if (this.compactMobile) {
+      if (this.focusing(cfg)) {
         const nav = this.buildMobileFocusNav(cfg);
         if (nav) stage.append(nav);
       }
@@ -266,6 +266,11 @@ export class EnergyFlowCard extends HTMLElement {
 
     card.append(this.popup.el);
     root.replaceChildren(html('style', {}, `${styles}\n${sizeCss(cfg?.width, cfg?.height, cfg?.autoSize)}`), card);
+  }
+
+  /** Whether only one level of the hierarchy is shown: always on narrow cards, optionally on wide ones. */
+  private focusing(cfg: ResolvedConfig): boolean {
+    return this.compactMobile || cfg.focusHierarchy;
   }
 
   private buildPriceBadge(cfg: ResolvedConfig): HTMLElement {
@@ -290,7 +295,7 @@ export class EnergyFlowCard extends HTMLElement {
   private buildFlowSvg(cfg: ResolvedConfig): SVGSVGElement {
     const allNodes = this.displayNodes.length ? this.displayNodes : cfg.nodes;
     const allConnections = this.displayConnections.length ? this.displayConnections : cfg.connections;
-    const focused = this.compactMobile ? buildMobileFocusGraph(allNodes, allConnections, this.mobileFocusId) : undefined;
+    const focused = this.focusing(cfg) ? buildMobileFocusGraph(allNodes, allConnections, this.mobileFocusId) : undefined;
     const nodes = focused?.nodes ?? allNodes;
     const connections = focused?.connections ?? allConnections;
     const focusId = focused?.focusId;
@@ -355,7 +360,7 @@ export class EnergyFlowCard extends HTMLElement {
       const pos = layout.positions.get(layoutNode.id);
       if (!pos) continue;
       const onOpen = () => {
-        if (this.compactMobile && layoutNode.id !== focusId && hasFocusableChildren(layoutNode.id, allNodes, allConnections)) {
+        if (this.focusing(cfg) && layoutNode.id !== focusId && hasFocusableChildren(layoutNode.id, allNodes, allConnections)) {
           this.mobileFocusId = layoutNode.id;
           this.closePopup();
           this.buildStructure();

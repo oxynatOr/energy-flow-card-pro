@@ -137,6 +137,7 @@ export const en = {
   ed_extra_entities: 'Extra entities in the popup',
   ed_extra_name: 'Label (optional)',
   ed_extra_add: 'Add entity',
+  ed_focus_hierarchy: 'Collapse sub-devices (click a device to show them)',
   ed_search: 'Search devices…',
   ed_values: 'Measurements',
   ed_options: 'Options',

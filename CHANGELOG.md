@@ -10,6 +10,7 @@
 - Visual editor: tabs (Devices, Connections, Prices, Display, General) replace the four-step wizard; devices are collapsed to one line each, grouped by kind and searchable. Giving a consumer a new parent replaces its old connection instead of adding a second one.
 
 ### Added
+- Optional `focus_hierarchy` (also in the editor): collapse sub-devices on wide cards, as on mobile.
 - Optional `min_soc_entity` for batteries: the lower limit for the time to empty is read from Home Assistant.
 - Optional `mode_entity` for batteries (for example an ESS mode), shown as an icon badge and in the popup; `mode_icons` chooses the icon per state.
 - `stale_minutes` to change or switch off the "sensor has not updated" warning.

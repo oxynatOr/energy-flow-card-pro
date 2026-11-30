@@ -1189,6 +1189,10 @@ export class EnergyFlowCardEditor extends HTMLElement {
       this.renderSize(),
       this.field(t('ed_power_format', lang), format),
       animation,
+      this.checkbox(t('ed_focus_hierarchy', lang), this.config.focus_hierarchy === true, (checked) => {
+        if (checked) this.config.focus_hierarchy = true;
+        else delete this.config.focus_hierarchy;
+      }),
       html('div', { class: 'row' }, this.field(t('ed_animation_speed', lang), speed), this.field(t('ed_max_power', lang), maxPower)),
       historyBar,
       this.renderColors(),

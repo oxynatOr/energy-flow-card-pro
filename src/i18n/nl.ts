@@ -138,6 +138,7 @@ export const nl: Messages = {
   ed_extra_entities: 'Extra entiteiten in de popup',
   ed_extra_name: 'Label (optioneel)',
   ed_extra_add: 'Entiteit toevoegen',
+  ed_focus_hierarchy: 'Onderliggende apparaten inklappen (klik op een apparaat om ze te tonen)',
   ed_search: 'Apparaten zoeken…',
   ed_values: 'Meetwaarden',
   ed_options: 'Opties',

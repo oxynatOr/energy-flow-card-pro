@@ -37,6 +37,13 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-11-30: `focus_hierarchy` voor brede kaarten
+
+- **Branch:** `feat/editor-overview`, alleen lokaal (nog niet gepusht, niet in `pr/7-editor`). **Versie:** 1.1.0 (niet verhoogd).
+- **Doel:** op verzoek van de gebruiker onderliggende apparaten ook op brede kaarten inklappen; standaard uit.
+- **Bestanden:** `tests/focusHierarchy.test.ts` (nieuw), `src/config/CardConfig.ts`, `src/card/EnergyFlowCard.ts`, `src/editor/EnergyFlowCardEditor.ts`, `src/i18n/{en,nl,de}.ts`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`.
+- **Tests:** `npm run check` in Docker. **Niet** in Home Assistant getest.
+
 ### 2026-11-30: alle branches als back-up naar de fork gepusht
 
 - **Branches:** `feat/card-size`, `feat/editor-overview` (met deze regel), `pr/2-display-fixes`, `pr/4-card-size`, `pr/5-stale-warnings`, `pr/6-battery`, `pr/7-editor` naar `oxynatOr/energy-flow-card-pro`, op verzoek van de gebruiker. `fix/review-findings` en `feat/i18n-de` stonden er al. Geen PR. **Versie:** 1.1.0 (niet verhoogd).
