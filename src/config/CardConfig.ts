@@ -102,6 +102,8 @@ export interface CardConfig {
   height?: number | string;
   /** Let the graph grow with the card instead of stopping at 860px, without exceeding the screen height. */
   auto_size?: boolean;
+  /** Show only the top level on wide cards too; a click on a parent reveals its devices (as on mobile). */
+  focus_hierarchy?: boolean;
   demo?: boolean;
   animation?: boolean;
   /** Show the main 24-hour replay/history bar. Defaults to true. */
@@ -141,6 +143,7 @@ export interface ResolvedConfig {
   width?: string;
   height?: string;
   autoSize: boolean;
+  focusHierarchy: boolean;
   demo: boolean;
   animation: boolean;
   showHistoryBar: boolean;
@@ -265,6 +268,7 @@ function parseConfig(raw: unknown, language: string | undefined): ResolvedConfig
     width: cardDimension(raw.width, 'width'),
     height: cardDimension(raw.height, 'height'),
     autoSize: raw.auto_size === true,
+    focusHierarchy: raw.focus_hierarchy === true,
     demo,
     animation: raw.animation !== false,
     showHistoryBar: raw.show_history_bar !== false,

@@ -138,6 +138,7 @@ export const de: Messages = {
   ed_extra_entities: 'Zusätzliche Entitäten im Popup',
   ed_extra_name: 'Bezeichnung (optional)',
   ed_extra_add: 'Entität hinzufügen',
+  ed_focus_hierarchy: 'Untergeräte einklappen (Klick auf ein Gerät zeigt sie)',
   ed_search: 'Geräte suchen…',
   ed_values: 'Messwerte',
   ed_options: 'Optionen',
