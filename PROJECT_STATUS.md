@@ -37,6 +37,13 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-12-01: bijgewerkte PR-branches naar de fork gepusht
+
+- **Branches:** `pr/2-display-fixes`, `pr/7-editor`, `pr/8-layout-header` (en deze regel op `feat/editor-overview`) naar `oxynatOr/energy-flow-card-pro`, op verzoek van de gebruiker. Geen PR. **Versie:** 1.1.0 (niet verhoogd).
+- **Gewijzigde bestanden:** `PROJECT_STATUS.md`.
+- **Doel:** de aanduiding "nog niet gepusht" op die PR-branches is hiermee achterhaald.
+- **Tests:** geen codewijziging; `npm run check` per branch: 196, 221 en 227 tests / 0 mislukt.
+
 ### 2026-12-01: aanklapbare groepen naar de fork gepusht
 
 - **Branch:** `feat/editor-overview` naar `oxynatOr/energy-flow-card-pro`, op verzoek van de gebruiker. Geen PR. **Versie:** 1.1.0 (niet verhoogd).
