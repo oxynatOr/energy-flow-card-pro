@@ -2,7 +2,7 @@
 
 const MIN_HEIGHT_PX = 300;
 /** Room kept for the dashboard header, card title and history bar when the graph is sized automatically. */
-const SCREEN_RESERVE_PX = 220;
+const SCREEN_RESERVE_PX = 250;
 
 export type Dimension = 'width' | 'height';
 

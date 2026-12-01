@@ -233,13 +233,10 @@ export class EnergyFlowCard extends HTMLElement {
       };
       for (const [name, value] of Object.entries(colorVars)) if (value) card.style.setProperty(name, value);
     }
-    if (cfg?.title) card.append(html('div', { class: 'title' }, cfg.title));
+    const header = cfg ? this.buildHeader(cfg) : undefined;
+    if (header) card.append(header);
 
     const stage = html('div', { class: 'stage' });
-    if (cfg && this.compactMobile && cfg.pricing.mode !== 'none') {
-      const sourceCount = this.displayNodes.filter((node) => node.role === 'source').length;
-      if (sourceCount > 1) stage.classList.add('price-clearance');
-    }
     card.append(stage);
 
     if (!cfg || cfg.nodes.length <= 1) {
@@ -248,11 +245,6 @@ export class EnergyFlowCard extends HTMLElement {
       );
     } else {
       if (cfg.demo) stage.append(html('div', { class: 'badge' }, t('demo_badge', this.language)));
-      if (cfg.pricing.mode !== 'none') stage.append(this.buildPriceBadge(cfg));
-      if (this.focusing(cfg)) {
-        const nav = this.buildMobileFocusNav(cfg);
-        if (nav) stage.append(nav);
-      }
       stage.append(this.buildFlowSvg(cfg));
       if (cfg.showHistoryBar) {
         const replay = this.buildReplayControls();
@@ -270,6 +262,19 @@ export class EnergyFlowCard extends HTMLElement {
   /** Whether only one level of the hierarchy is shown: always on narrow cards, optionally on wide ones. */
   private focusing(cfg: ResolvedConfig): boolean {
     return this.compactMobile || cfg.focusHierarchy;
+  }
+
+  /** One row for the title (or the path inside a branch) and the prices; omitted when there is nothing to show. */
+  private buildHeader(cfg: ResolvedConfig): HTMLElement | undefined {
+    const hasGraph = cfg.nodes.length > 1;
+    const nav = hasGraph && this.focusing(cfg) ? this.buildMobileFocusNav(cfg) : undefined;
+    const price = hasGraph && cfg.pricing.mode !== 'none' ? this.buildPriceBadge(cfg) : undefined;
+    const title = nav ?? (cfg.title ? html('span', { class: 'heading' }, cfg.title) : undefined);
+    if (!title && !price) return undefined;
+    const row = html('div', { class: 'header-row' });
+    if (title) row.append(title);
+    if (price) row.append(price);
+    return html('div', { class: 'header' }, row);
   }
 
   private buildPriceBadge(cfg: ResolvedConfig): HTMLElement {
@@ -369,7 +374,7 @@ export class EnergyFlowCard extends HTMLElement {
     const focus = allNodes.find((n) => n.id === graph.focusId);
     const parent = graph.parentId ? allNodes.find((n) => n.id === graph.parentId) : undefined;
     const home = allNodes.find((n) => n.id === graph.homeId);
-    const label = [home?.name ?? t('home', this.language), focus?.name ?? graph.focusId].join(' › ');
+    const root = cfg.title || (home?.name ?? t('home', this.language));
     const back = html('button', { class: 'mobile-focus-back', type: 'button', 'aria-label': t('mobile_focus_back', this.language) }, '‹');
     back.addEventListener('click', () => {
       this.mobileFocusId = parent && parent.id !== graph.homeId ? parent.id : undefined;
@@ -377,7 +382,14 @@ export class EnergyFlowCard extends HTMLElement {
       this.buildStructure();
       this.update();
     });
-    return html('div', { class: 'mobile-focus-nav' }, back, html('span', { class: 'mobile-focus-path' }, label));
+    return html(
+      'div',
+      { class: 'mobile-focus-nav' },
+      back,
+      html('span', { class: 'mobile-focus-root' }, root),
+      html('span', { class: 'mobile-focus-sep', 'aria-hidden': 'true' }, '›'),
+      html('span', { class: 'heading mobile-focus-path' }, focus?.name ?? graph.focusId),
+    );
   }
 
   private buildReplayControls(): HTMLElement {

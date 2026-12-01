@@ -22,8 +22,14 @@ ha-card.fallback {
   font-family: var(--ha-font-family-body, Roboto, system-ui, sans-serif);
 }
 
-.title { padding: 16px 16px 0; font-size: 16px; font-weight: 500; }
-.title, .replay-controls { flex: 0 0 auto; }
+/* One header row; its text grows with the card width, between fixed limits. */
+.header { flex: 0 0 auto; container-type: inline-size; border-bottom: 1px solid var(--divider-color, #e0e0e0); }
+.header-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 16px; min-height: 32px; }
+.heading {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; line-height: 1.3;
+  font-size: 16px; font-size: clamp(16px, 0.75cqw + 11px, 24px);
+}
+.replay-controls { flex: 0 0 auto; container-type: inline-size; }
 .stage { position: relative; display: flex; flex-direction: column; flex: 1 1 auto; padding: 10px 12px 18px; min-height: 0; }
 .flow { display: block; flex: 1 1 auto; width: 100%; max-width: 860px; height: auto; min-height: 0; margin: 0 auto; }
 
@@ -35,37 +41,20 @@ ha-card.fallback {
 }
 
 .price-panel {
-  position: absolute; top: 10px; right: 12px; z-index: 1;
-  display: grid; grid-template-columns: auto 1px auto; align-items: stretch; gap: 9px;
-  padding: 6px 10px; border-radius: 12px;
+  margin-left: auto;
+  display: grid; grid-template-columns: auto 1px auto; align-items: stretch; gap: 0.8em;
+  padding: 4px 10px; border-radius: 10px;
+  font-size: 12px; font-size: clamp(12px, 0.35cqw + 10px, 16px);
   color: var(--primary-text-color, #212121);
-  border: 1px solid var(--divider-color, #e0e0e0);
-  background: color-mix(in srgb, var(--card-background-color, #fff) 92%, transparent);
-  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+  background: color-mix(in srgb, var(--secondary-background-color, #f5f5f5) 60%, transparent);
 }
-.price-item { display: flex; flex-direction: column; min-width: 68px; gap: 1px; line-height: 1.15; }
+.price-item { display: flex; flex-direction: column; gap: 1px; line-height: 1.15; }
 .price-label {
-  color: var(--secondary-text-color, #727272); font-size: 9px; font-weight: 600;
+  color: var(--secondary-text-color, #727272); font-size: 0.75em; font-weight: 600;
   text-transform: uppercase; letter-spacing: .035em;
 }
-.price-value { font-size: 11px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.price-value { font-size: 1em; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .price-divider { width: 1px; background: var(--divider-color, #e0e0e0); }
-
-.stage.price-clearance .price-panel {
-  position: relative;
-  top: auto;
-  right: auto;
-  width: max-content;
-  max-width: 100%;
-  margin: 0 0 8px auto;
-}
-
-@media (max-width: 430px) {
-  .price-panel { gap: 7px; padding: 5px 8px; }
-  .price-item { min-width: 58px; }
-  .price-label { font-size: 8px; }
-  .price-value { font-size: 10px; }
-}
 
 .empty { padding: 32px 24px; text-align: center; }
 .empty strong { display: block; font-size: 15px; margin-bottom: 6px; }
@@ -232,25 +221,26 @@ ha-card.fallback {
 .replay-controls.active { border-color: color-mix(in srgb, var(--primary-color, #03a9f4) 70%, var(--divider-color, #e0e0e0)); }
 .replay-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 7px; min-height: 22px; }
 .replay-controls.active .replay-row { grid-template-columns: auto minmax(70px, 1fr) auto; }
-.replay-label { grid-column: 1; font-size: 11px; font-weight: 600; color: var(--secondary-text-color, #727272); white-space: nowrap; }
+.replay-label { grid-column: 1; font-size: 11px; font-size: clamp(11px, 0.25cqw + 9px, 15px); font-weight: 600; color: var(--secondary-text-color, #727272); white-space: nowrap; }
 .replay-controls.active .replay-label { display: none; }
-.replay-time { grid-column: 1; font-size: 10px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.replay-time { grid-column: 1; font-size: 10px; font-size: clamp(10px, 0.25cqw + 8px, 14px); font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .replay-slider { grid-column: 2; width: 100%; min-width: 70px; height: 16px; margin: 0; accent-color: var(--primary-color, #03a9f4); }
 .replay-controls.active .replay-slider { grid-column: 2; }
 .replay-live { grid-column: 3; border: 0; border-radius: 999px; padding: 3px 8px; cursor: pointer; font: inherit; font-size: 10px; font-weight: 700; background: var(--primary-color, #03a9f4); color: var(--text-primary-color, #fff); white-space: nowrap; }
 .replay-live[hidden], .replay-time[hidden], .replay-status[hidden] { display: none !important; }
-.replay-status { display: block; margin-top: 1px; color: var(--secondary-text-color, #727272); font-size: 9px; line-height: 1.2; }
+.replay-status { display: block; margin-top: 1px; color: var(--secondary-text-color, #727272); font-size: 9px; font-size: clamp(9px, 0.25cqw + 7.5px, 13px); line-height: 1.2; }
 
 .mobile-focus-nav {
-  display: flex; align-items: center; gap: 7px; margin: 38px 4px 4px;
-  min-width: 0; color: var(--secondary-text-color, #727272);
+  display: flex; align-items: center; gap: 8px; flex: 1 1 200px; min-width: 0; color: var(--secondary-text-color, #727272);
+  font-size: 13px; font-size: clamp(13px, 0.45cqw + 10px, 17px);
 }
 .mobile-focus-back {
-  width: 28px; height: 28px; flex: 0 0 28px; border-radius: 50%; border: 1px solid var(--divider-color, #e0e0e0);
-  background: color-mix(in srgb, var(--card-background-color, #fff) 90%, transparent); color: var(--primary-text-color, #212121);
-  font: inherit; font-size: 21px; line-height: 1; cursor: pointer;
+  width: 2.1em; height: 2.1em; flex: 0 0 auto; border-radius: 8px; border: 0; cursor: pointer;
+  background: var(--secondary-background-color, #f5f5f5); color: var(--primary-text-color, #212121);
+  font: inherit; font-size: 1.2em; line-height: 1;
 }
-.mobile-focus-path { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 600; }
+.mobile-focus-root { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mobile-focus-path { color: var(--primary-text-color, #212121); }
 
 
 .energy-stats {
