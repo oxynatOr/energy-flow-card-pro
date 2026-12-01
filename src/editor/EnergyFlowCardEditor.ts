@@ -965,6 +965,12 @@ export class EnergyFlowCardEditor extends HTMLElement {
     }
     currency.addEventListener('change', () => { pricing.currency = currency.value; this.commit(); });
     wrap.append(this.field(t('pricing_currency', lang), currency));
+    for (const [key, label] of [['show_import_price', 'ed_show_import_price'], ['show_export_price', 'ed_show_export_price']] as const) {
+      wrap.append(this.checkbox(t(label, lang), this.config[key] !== false, (checked) => {
+        if (checked) delete this.config[key];
+        else this.config[key] = false;
+      }));
+    }
 
     if (pricing.mode === 'fixed') {
       const fixedField = (key: 'import_price' | 'export_price', label: string) => {

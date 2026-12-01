@@ -138,6 +138,8 @@ export const en = {
   ed_extra_name: 'Label (optional)',
   ed_extra_add: 'Add entity',
   ed_focus_hierarchy: 'Collapse sub-devices (click a device to show them)',
+  ed_show_import_price: 'Show import price in the header',
+  ed_show_export_price: 'Show export price in the header',
   ed_search: 'Search devices…',
   ed_values: 'Measurements',
   ed_options: 'Options',

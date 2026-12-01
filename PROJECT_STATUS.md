@@ -37,6 +37,13 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-12-01: prijzen in de kop optioneel
+
+- **Branch:** `feat/editor-overview`, alleen lokaal. **Versie:** 1.1.0 (niet verhoogd).
+- **Doel:** op verzoek van de gebruiker import- en exportprijs in de kop elk uit te zetten; standaard aan.
+- **Bestanden:** `tests/priceHeader.test.ts` (nieuw), `src/config/CardConfig.ts`, `src/card/{EnergyFlowCard,styles}.ts`, `src/editor/EnergyFlowCardEditor.ts`, `src/i18n/{en,nl,de}.ts`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`.
+- **Tests:** `npm run check` in Docker. **Niet** in een browser of Home Assistant bekeken.
+
 ### 2026-12-01: prijsvelden in de kopregel duidelijker
 
 - **Branch:** `feat/editor-overview`, alleen lokaal. **Versie:** 1.1.0 (niet verhoogd).

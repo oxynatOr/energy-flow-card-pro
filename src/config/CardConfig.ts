@@ -108,6 +108,10 @@ export interface CardConfig {
   animation?: boolean;
   /** Show the main 24-hour replay/history bar. Defaults to true. */
   show_history_bar?: boolean;
+  /** Show the import price in the card header. Defaults to true. */
+  show_import_price?: boolean;
+  /** Show the export price in the card header. Defaults to true. */
+  show_export_price?: boolean;
   power_format?: PowerFormat;
   max_power?: number;
   animation_speed?: number;
@@ -147,6 +151,8 @@ export interface ResolvedConfig {
   demo: boolean;
   animation: boolean;
   showHistoryBar: boolean;
+  showImportPrice: boolean;
+  showExportPrice: boolean;
   powerFormat: PowerFormat;
   maxPower: number;
   animationSpeed: number;
@@ -272,6 +278,8 @@ function parseConfig(raw: unknown, language: string | undefined): ResolvedConfig
     demo,
     animation: raw.animation !== false,
     showHistoryBar: raw.show_history_bar !== false,
+    showImportPrice: raw.show_import_price !== false,
+    showExportPrice: raw.show_export_price !== false,
     powerFormat,
     maxPower: positiveNumber(raw.max_power, 5000, 'max_power'),
     animationSpeed: positiveNumber(raw.animation_speed, 1, 'animation_speed'),

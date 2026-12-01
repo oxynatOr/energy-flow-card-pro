@@ -158,6 +158,10 @@ nodes:
 
 A sensor that stays at 0 is never reported as not updated, and neither is solar while `sun.sun` is below the horizon.
 
+## Header prices
+
+With pricing configured, the header shows both prices. Hide either with `show_import_price: false` or `show_export_price: false` (also in the editor, tab **Prices**). Costs in the popup are not affected.
+
 ## Card size
 
 By default the card uses the full column width and its height follows the layout. Both can be set (also in the visual editor, step **Preview**):
