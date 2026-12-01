@@ -3,17 +3,21 @@
 ## [Unreleased]
 
 ### Added
+- Optional `focus_hierarchy`: collapse sub-devices on wide cards; grouped nodes can be opened to show their members.
+- `show_import_price` and `show_export_price` hide the header prices individually.
 - **German** translation of the card, popups and visual editor.
 - Configuration error messages, demo device names, color names and the card picker description are translated (errors were Dutch only).
 - Power and gas values use the decimal separator of the Home Assistant language.
 
 ### Changed
+- Title, path with back button and prices share one header row that scales with the card width; the price fields are labelled as prices.
 - Visual editor: tabs replace the four-step wizard; devices are collapsed to one line each, grouped by kind and searchable.
 - Giving a consumer a new parent replaces its old connection instead of adding a second one.
 - Voltage and current fields show V and A; the battery power and second power sensor fields are explained.
 - Translations moved to one file per language in `src/i18n/`.
 
 ### Fixed
+- Popup: clicks are no longer lost during live updates, and its height stays while statistics load.
 - Statistics: Wh and MWh counters were converted twice for the part since the last statistics interval, giving wrong (for MWh: absurdly high) today/week/month figures.
 - A counter that dips slightly (rounding) is no longer treated as a meter reset; only a drop of more than 10% is.
 - Visual editor: removing a device also removes it from groups; new or incomplete groups no longer break the card; renaming a device keeps `connected_to`, `connections` and group references working.
