@@ -241,6 +241,10 @@ ha-card.fallback {
 }
 .mobile-focus-root { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mobile-focus-path { color: var(--primary-text-color, #212121); }
+/* The whole path uses the heading size; only colour and weight set the parts apart. */
+.mobile-focus-root, .mobile-focus-sep {
+  line-height: 1.3; font-weight: 400; font-size: 16px; font-size: clamp(16px, 0.75cqw + 11px, 24px);
+}
 
 
 .energy-stats {
