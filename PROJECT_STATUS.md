@@ -37,6 +37,12 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-12-01: aanklapbare groepen naar de fork gepusht
+
+- **Branch:** `feat/editor-overview` naar `oxynatOr/energy-flow-card-pro`, op verzoek van de gebruiker. Geen PR. **Versie:** 1.1.0 (niet verhoogd).
+- **Gewijzigde bestanden:** `PROJECT_STATUS.md`.
+- **Tests:** geen codewijziging; laatste `npm run check` 237 tests / 0 mislukt. Het openklappen van groepen is niet in Home Assistant bevestigd.
+
 ### 2026-12-01: groepen openklappen
 
 - **Branch:** `feat/editor-overview`, alleen lokaal. **Versie:** 1.1.0 (niet verhoogd).
