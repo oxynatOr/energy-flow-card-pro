@@ -37,6 +37,14 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-12-01: gemeenschappelijke, meeschalende kopregel
+
+- **Branch:** `feat/editor-overview`, alleen lokaal. **Versie:** 1.1.0 (niet verhoogd).
+- **Doel:** op verzoek van de gebruiker titel, terugknop/pad en prijzen op één regel, tekstgrootte volgens de kaartbreedte (container queries) tussen vaste grenzen.
+- **Bestanden:** `src/card/{EnergyFlowCard,styles}.ts`, `src/helpers/cardSize.ts`, `tests/cardSize.test.ts`, `CHANGELOG.md`, `PROJECT_STATUS.md`.
+- **Zichtbaar anders:** de prijzen liggen niet meer over de grafiek; een kaart met prijzen zonder titel krijgt een kopregel. De regels voor de oude zwevende prijs- en navigatieblokken zijn vervangen.
+- **Tests:** `npm run check` in Docker; bekeken in headless Chromium. **Niet** in Home Assistant getest.
+
 ### 2026-11-30: `focus_hierarchy` voor brede kaarten
 
 - **Branch:** `feat/editor-overview`, alleen lokaal (nog niet gepusht, niet in `pr/7-editor`). **Versie:** 1.1.0 (niet verhoogd).

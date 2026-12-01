@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Changed
+- Title, path with back button and prices share one header row that scales with the card width; the history bar text scales too. Cards with prices but no title get a header row instead of an overlay.
 - Editor: title, power display, animation speed and maximum, extra popup entities, icons per battery mode and the currency CHF.
 - Editor: checkbox for `animation` on the Display tab.
 - Editor: the "Production" field is now called "Second power sensor (W, optional)" and explained.
