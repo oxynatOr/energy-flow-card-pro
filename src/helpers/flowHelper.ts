@@ -157,6 +157,9 @@ export function computeFlows(
       } else if (from.role === 'home' && toReading) {
         const f = flowToHome(to, toReading);
         value = f === null ? null : negateSafe(f);
+      } else if (to.groupMembers?.includes(from.id) && fromReading) {
+        // An opened group: each member's own power flows into the group node.
+        value = flowToHome(from, fromReading);
       } else if (isConsumerHub(from) && isChild(to) && toReading) {
         const f = flowToHome(to, toReading);
         value = f === null ? null : negateSafe(f);
