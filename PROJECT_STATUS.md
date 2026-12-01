@@ -37,6 +37,13 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-12-01: prijsvelden in de kopregel duidelijker
+
+- **Branch:** `feat/editor-overview`, alleen lokaal. **Versie:** 1.1.0 (niet verhoogd).
+- **Doel:** op verzoek van de gebruiker de velden als prijs benoemen, niet als kosten.
+- **Bestanden:** `src/i18n/{en,nl,de}.ts`, `CHANGELOG.md`, `PROJECT_STATUS.md`.
+- **Tests:** `npm run check` in Docker. **Niet** in Home Assistant getest.
+
 ### 2026-12-01: popup-herstel naar de fork gepusht
 
 - **Branch:** `feat/editor-overview` naar `oxynatOr/energy-flow-card-pro`, op verzoek van de gebruiker. Geen PR. **Versie:** 1.1.0 (niet verhoogd).
