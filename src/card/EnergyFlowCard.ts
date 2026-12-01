@@ -268,7 +268,7 @@ export class EnergyFlowCard extends HTMLElement {
   private buildHeader(cfg: ResolvedConfig): HTMLElement | undefined {
     const hasGraph = cfg.nodes.length > 1;
     const nav = hasGraph && this.focusing(cfg) ? this.buildMobileFocusNav(cfg) : undefined;
-    const price = hasGraph && cfg.pricing.mode !== 'none' ? this.buildPriceBadge(cfg) : undefined;
+    const price = hasGraph && cfg.pricing.mode !== 'none' && (cfg.showImportPrice || cfg.showExportPrice) ? this.buildPriceBadge(cfg) : undefined;
     const title = nav ?? (cfg.title ? html('span', { class: 'heading' }, cfg.title) : undefined);
     if (!title && !price) return undefined;
     const row = html('div', { class: 'header-row' });
@@ -282,17 +282,20 @@ export class EnergyFlowCard extends HTMLElement {
     const currency = cfg.pricing.currency;
     const importText = prices.importPrice === null ? '?' : formatCurrency(prices.importPrice, currency, this.language, 2);
     const exportText = prices.exportPrice === null ? '?' : formatCurrency(prices.exportPrice, currency, this.language, 2);
-    const el = html('div', { class: 'price-panel', 'aria-label': t('energy_prices', this.language) },
-      html('div', { class: 'price-item price-import' },
+    const el = html('div', { class: 'price-panel', 'aria-label': t('energy_prices', this.language) });
+    if (cfg.showImportPrice) {
+      el.append(html('div', { class: 'price-item price-import' },
         html('span', { class: 'price-label' }, t('price_card_import', this.language)),
         html('span', { class: 'price-value', 'data-price-import': '' }, `${importText}/kWh`),
-      ),
-      html('div', { class: 'price-divider', 'aria-hidden': 'true' }),
-      html('div', { class: 'price-item price-export' },
+      ));
+    }
+    if (cfg.showImportPrice && cfg.showExportPrice) el.append(html('div', { class: 'price-divider', 'aria-hidden': 'true' }));
+    if (cfg.showExportPrice) {
+      el.append(html('div', { class: 'price-item price-export' },
         html('span', { class: 'price-label' }, t('price_card_export', this.language)),
         html('span', { class: 'price-value', 'data-price-export': '' }, `${exportText}/kWh`),
-      ),
-    );
+      ));
+    }
     return el;
   }
 

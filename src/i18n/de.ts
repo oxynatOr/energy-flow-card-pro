@@ -139,6 +139,8 @@ export const de: Messages = {
   ed_extra_name: 'Bezeichnung (optional)',
   ed_extra_add: 'Entität hinzufügen',
   ed_focus_hierarchy: 'Untergeräte einklappen (Klick auf ein Gerät zeigt sie)',
+  ed_show_import_price: 'Bezugspreis in der Kopfzeile anzeigen',
+  ed_show_export_price: 'Vergütung in der Kopfzeile anzeigen',
   ed_search: 'Geräte suchen…',
   ed_values: 'Messwerte',
   ed_options: 'Optionen',

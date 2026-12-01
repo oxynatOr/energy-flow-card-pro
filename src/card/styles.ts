@@ -42,7 +42,7 @@ ha-card.fallback {
 
 .price-panel {
   margin-left: auto;
-  display: grid; grid-template-columns: auto 1px auto; align-items: stretch; gap: 0.8em;
+  display: flex; align-items: stretch; gap: 0.8em;
   padding: 4px 10px; border-radius: 10px;
   font-size: 12px; font-size: clamp(12px, 0.35cqw + 10px, 16px);
   color: var(--primary-text-color, #212121);
