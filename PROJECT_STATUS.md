@@ -37,6 +37,13 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-12-01: pad in de kopregel in één lettergrootte
+
+- **Branch:** `feat/editor-overview`, alleen lokaal. **Versie:** 1.1.0 (niet verhoogd).
+- **Doel:** op verzoek van de gebruiker het eerste deel van het pad even groot als de naam; alleen kleur en gewicht verschillen.
+- **Bestanden:** `src/card/styles.ts`, `PROJECT_STATUS.md`.
+- **Tests:** `npm run check` in Docker. **Niet** in Home Assistant getest.
+
 ### 2026-12-01: gemeenschappelijke, meeschalende kopregel
 
 - **Branch:** `feat/editor-overview`, alleen lokaal. **Versie:** 1.1.0 (niet verhoogd).
