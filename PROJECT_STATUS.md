@@ -37,6 +37,13 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-12-01: popup zonder verspringen en verloren klikken
+
+- **Branch:** `feat/editor-overview`, alleen lokaal. **Versie:** 1.1.0 (niet verhoogd).
+- **Oorzaak:** de popup werd bij elke nieuwe meetwaarde opnieuw opgebouwd, ook terwijl een knop ingedrukt was; tijdens het laden vervingen de statistiekregels door één regel.
+- **Bestanden:** `src/renderer/PopupRenderer.ts`, `src/card/EnergyFlowCard.ts`, `CHANGELOG.md`, `PROJECT_STATUS.md`.
+- **Tests:** `npm run check` in Docker; nagebootst in headless Chromium. **Niet** in Home Assistant getest.
+
 ### 2026-12-01: focus_hierarchy en kopregel naar de fork gepusht
 
 - **Branch:** `feat/editor-overview` naar `oxynatOr/energy-flow-card-pro`, op verzoek van de gebruiker. Geen PR. **Versie:** 1.1.0 (niet verhoogd).

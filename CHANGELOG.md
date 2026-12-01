@@ -26,6 +26,8 @@
 - Translations moved to one file per language in `src/i18n/`.
 
 ### Fixed
+- Popup: a click is no longer lost when a live value arrives while the button is pressed.
+- Home popup: switching between today, week and month keeps its height while loading, and cached values stay visible during a refresh.
 - Device names inside a circle are shortened by their width, so wide names no longer stick out of the ring.
 - No "sensor has not updated" warning for a steady 0, or for solar after sunset.
 - Wrapped consumer rows are staggered, so the line to a lower device no longer runs behind the one above and looks like a child connection. At most three rows; more devices make the rows longer.
