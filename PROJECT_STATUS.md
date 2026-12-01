@@ -37,6 +37,12 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-12-01: popup-herstel naar de fork gepusht
+
+- **Branch:** `feat/editor-overview` naar `oxynatOr/energy-flow-card-pro`, op verzoek van de gebruiker. Geen PR. **Versie:** 1.1.0 (niet verhoogd).
+- **Gewijzigde bestanden:** `PROJECT_STATUS.md`.
+- **Tests:** geen codewijziging; laatste `npm run check` 233 tests / 0 mislukt. Het popup-herstel is nog niet in Home Assistant bevestigd.
+
 ### 2026-12-01: popup zonder verspringen en verloren klikken
 
 - **Branch:** `feat/editor-overview`, alleen lokaal. **Versie:** 1.1.0 (niet verhoogd).
