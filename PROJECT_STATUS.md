@@ -37,6 +37,13 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-12-01: focus_hierarchy en kopregel naar de fork gepusht
+
+- **Branch:** `feat/editor-overview` naar `oxynatOr/energy-flow-card-pro`, op verzoek van de gebruiker. Geen PR. **Versie:** 1.1.0 (niet verhoogd).
+- **Gewijzigde bestanden:** `PROJECT_STATUS.md`.
+- **Doel:** de aanduidingen "alleen lokaal" hieronder zijn voor deze branch achterhaald.
+- **Tests:** geen codewijziging; laatste `npm run check` 233 tests / 0 mislukt. De gebruiker heeft de kopregel in Home Assistant gezien; de aanpassing van de padgrootte nog niet bevestigd.
+
 ### 2026-12-01: pad in de kopregel in één lettergrootte
 
 - **Branch:** `feat/editor-overview`, alleen lokaal. **Versie:** 1.1.0 (niet verhoogd).
