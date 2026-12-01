@@ -44,6 +44,11 @@ export function hasFocusableChildren(id: string, nodes: readonly EnergyNode[], c
   return childConnections(id, byId, connections).length > 0;
 }
 
+/** Whether a click can open this node: it has child consumers, or it stands for a group of devices. */
+export function isExpandable(id: string, nodes: readonly EnergyNode[], connections: readonly Connection[]): boolean {
+  return !!nodes.find((n) => n.id === id)?.groupMembers?.length || hasFocusableChildren(id, nodes, connections);
+}
+
 /**
  * Compact mobile graph: Home shows only its direct neighbours. Focusing a consumer/backup
  * shows that node as the centre plus its complete descendant subtree. This keeps the main
@@ -59,12 +64,16 @@ export function buildMobileFocusGraph(
   if (!home) return { nodes: [], connections: [], focusId: '', homeId: '' };
 
   const requested = requestedFocusId ? byId.get(requestedFocusId) : undefined;
-  const focus = requested && (requested.id === home.id || hasFocusableChildren(requested.id, nodes, connections)) ? requested : home;
+  const focus = requested && (requested.id === home.id || isExpandable(requested.id, nodes, connections)) ? requested : home;
 
   let visibleConnections: Connection[];
   let parentId: string | undefined;
   if (focus.id === home.id) {
     visibleConnections = connections.filter((c) => c.from === home.id || c.to === home.id);
+  } else if (focus.groupMembers?.length) {
+    const members = new Set(focus.groupMembers);
+    visibleConnections = connections.filter((c) => (c.from === focus.id && members.has(c.to)) || (c.to === focus.id && members.has(c.from)));
+    parentId = home.id;
   } else {
     const descendants = new Set(descendantConsumerIds(focus.id, nodes, connections));
     visibleConnections = connections.filter((c) =>

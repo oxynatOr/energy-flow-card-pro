@@ -12,6 +12,7 @@
 - Visual editor: tabs (Devices, Connections, Prices, Display, General) replace the four-step wizard; devices are collapsed to one line each, grouped by kind and searchable. Giving a consumer a new parent replaces its old connection instead of adding a second one.
 
 ### Added
+- A grouped node (for example all PV inverters) can be opened to show its members, wherever sub-devices can be opened (narrow cards or `focus_hierarchy`).
 - `show_import_price` and `show_export_price` hide the header prices individually (also in the editor).
 - Optional `focus_hierarchy` (also in the editor): collapse sub-devices on wide cards, as on mobile.
 - Optional `min_soc_entity` for batteries: the lower limit for the time to empty is read from Home Assistant.

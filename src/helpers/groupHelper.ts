@@ -59,6 +59,22 @@ export function buildDisplayGraph(cfg: ResolvedConfig): DisplayGraph {
   return { nodes, connections, groupNodes };
 }
 
+/** Adds a grouped node's members and their links to it, so the opened group can be drawn. */
+export function expandGroup(
+  display: { nodes: readonly EnergyNode[]; connections: readonly Connection[] },
+  groupNode: EnergyNode,
+  allNodes: readonly EnergyNode[],
+): { nodes: EnergyNode[]; connections: Connection[] } {
+  const ids = new Set(groupNode.groupMembers ?? []);
+  const members = allNodes.filter((n) => ids.has(n.id));
+  const links = members.map((member) => {
+    const from = member.role === 'consumer' ? groupNode : member;
+    const to = member.role === 'consumer' ? member : groupNode;
+    return createConnection(`${from.id}__${to.id}`, from, to);
+  });
+  return { nodes: [...display.nodes, ...members], connections: [...display.connections, ...links] };
+}
+
 /** Sommeer groepsleden. Bekende waarden worden opgeteld; pas als niets bruikbaar is wordt de groep '?'. */
 export function applyGroupReadings(
   groups: readonly ResolvedDeviceGroup[],

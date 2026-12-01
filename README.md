@@ -181,7 +181,7 @@ height: 400    # pixels, or e.g. "60vh"; at least 300px
 
 ## Hierarchical consumers
 
-On narrow cards (below 700px) only the top level is shown and a tap on a parent reveals its devices. Set `focus_hierarchy: true` to get the same on wide cards; open the parent's popup with a second click.
+On narrow cards (below 700px) only the top level is shown and a tap on a parent or a grouped node reveals its devices. Set `focus_hierarchy: true` to get the same on wide cards; open the parent's popup with a second click.
 
 A parent device can represent a measured total, while child devices show the detailed breakdown behind it.
 

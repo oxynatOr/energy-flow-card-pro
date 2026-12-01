@@ -37,6 +37,13 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-12-01: groepen openklappen
+
+- **Branch:** `feat/editor-overview`, alleen lokaal. **Versie:** 1.1.0 (niet verhoogd).
+- **Doel:** op verzoek van de gebruiker een gegroepeerde node (bijv. alle PV) openen om de leden te zien; alleen waar onderliggende apparaten al geopend kunnen worden (smalle kaart of `focus_hierarchy`). Een tweede klik opent de popup.
+- **Bestanden:** `tests/groupFocus.test.ts` (nieuw), `src/helpers/{groupHelper,mobileFocusHelper,flowHelper}.ts`, `src/card/EnergyFlowCard.ts`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`.
+- **Tests:** `npm run check` in Docker. **Niet** in Home Assistant getest.
+
 ### 2026-12-01: prijsbeschrijving en -keuze naar de fork gepusht
 
 - **Branch:** `feat/editor-overview` naar `oxynatOr/energy-flow-card-pro`, op verzoek van de gebruiker. Geen PR. **Versie:** 1.1.0 (niet verhoogd).

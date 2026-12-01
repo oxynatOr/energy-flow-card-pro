@@ -13,13 +13,13 @@ import {
 } from '../helpers/flowHelper';
 import { HistoryPoint, bucketize, fetchHistoryBatch } from '../helpers/historyHelper';
 import { nearestHistoryPoint, replayRange } from '../helpers/replayHelper';
-import { buildMobileFocusGraph, countFocusableDescendants, hasFocusableChildren } from '../helpers/mobileFocusHelper';
+import { buildMobileFocusGraph, countFocusableDescendants, isExpandable } from '../helpers/mobileFocusHelper';
 import { documentLanguage, hassLanguage, t } from '../helpers/i18n';
 import { deriveL1History, deriveL1Power } from '../helpers/phaseHelper';
 import { currentGridRate, fetchTodayGridFinancials, formatCurrency, formatPrice, readPrices } from '../helpers/pricingHelper';
 import { cheapestWindow, forecastWindow, parsePriceForecast } from '../helpers/priceForecastHelper';
 import { demoEnergyStats, fetchEnergyStats, type EnergyStats, type EnergyStatsPeriod } from '../helpers/energyStatsHelper';
-import { applyGroupReadings, buildDisplayGraph } from '../helpers/groupHelper';
+import { applyGroupReadings, buildDisplayGraph, expandGroup } from '../helpers/groupHelper';
 import { formatNumber, formatPower, parsePower } from '../helpers/stateHelper';
 import { HOME_RADIUS, NODE_RADIUS, computeLayout } from '../layout/AutoLayout';
 import type { Connection } from '../models/Connection';
@@ -217,6 +217,13 @@ export class EnergyFlowCard extends HTMLElement {
     this.displayNodes = display?.nodes ?? [];
     this.displayConnections = display?.connections ?? [];
     this.groupNodes = display?.groupNodes ?? new Map();
+    // An opened group needs its members, which the grouped graph leaves out.
+    const openGroup = cfg && this.focusing(cfg) && this.mobileFocusId ? this.groupNodes.get(this.mobileFocusId) : undefined;
+    if (cfg && display && openGroup) {
+      const open = expandGroup(display, openGroup, cfg.nodes);
+      this.displayNodes = open.nodes;
+      this.displayConnections = open.connections;
+    }
 
     const card = html('ha-card', { class: customElements.get('ha-card') ? '' : 'fallback' });
     if (cfg) {
@@ -368,7 +375,7 @@ export class EnergyFlowCard extends HTMLElement {
       const pos = layout.positions.get(layoutNode.id);
       if (!pos) continue;
       const onOpen = () => {
-        if (this.focusing(cfg) && layoutNode.id !== focusId && hasFocusableChildren(layoutNode.id, allNodes, allConnections)) {
+        if (this.focusing(cfg) && layoutNode.id !== focusId && isExpandable(layoutNode.id, allNodes, allConnections)) {
           this.mobileFocusId = layoutNode.id;
           this.closePopup();
           this.buildStructure();
@@ -617,7 +624,7 @@ export class EnergyFlowCard extends HTMLElement {
             this.computed.diagnostics.byNode,
           );
         }
-        view.childCount = countFocusableDescendants(node.id, (this.displayNodes.length ? this.displayNodes : cfg.nodes), (this.displayConnections.length ? this.displayConnections : cfg.connections));
+        view.childCount = this.focusing(cfg) && node.groupMembers?.length ? node.groupMembers.length : countFocusableDescendants(node.id, (this.displayNodes.length ? this.displayNodes : cfg.nodes), (this.displayConnections.length ? this.displayConnections : cfg.connections));
         this.nodeEls.get(node.id)?.update(view);
       }
     }
