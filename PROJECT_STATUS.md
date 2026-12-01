@@ -37,6 +37,12 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-12-01: PR-branch `pr/7-editor` bijgewerkt
+
+- **Branch:** `pr/7-editor` (vanaf `pr/6-battery`). Nog niet gepusht, geen PR. **Versie:** 1.1.0 (niet verhoogd).
+- **Doel:** de nieuwere wijzigingen van `feat/editor-overview` in de PR-opsplitsing opnemen. Inhoud: zie `CHANGELOG.md` onder Unreleased.
+- **Tests/build (Docker `node:22`):** `npm run check` op deze branch: 221 tests geslaagd, 0 mislukt. `dist/` niet opnieuw gebouwd. Niet apart in Home Assistant getest.
+
 ### 2026-11-30: PR-branch `pr/7-editor`
 
 - **Branch:** `pr/7-editor` (vanaf `pr/6-battery`), alleen lokaal: niet gepusht, geen PR. **Versie:** 1.1.0 (niet verhoogd).
