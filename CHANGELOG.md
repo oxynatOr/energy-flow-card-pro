@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Changed
+- Editor: the hint that the home node is added automatically is only shown while the device list is empty; afterwards an info button next to the search field toggles it.
 - Editor: a row of category chips (All, Grid, Battery, Producers, Consumers, with counts) above the device list shows one category at a time.
 - Editor: the device form uses collapsible panels with an icon and chevron in the style of Home Assistant's own card editors (Measurements, Appearance, Options, Extra entities in the popup); the colors block looks the same.
 - The price fields in the card header are labelled as prices ("Import price", "Export price"), so they are not read as costs.

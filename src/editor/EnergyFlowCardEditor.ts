@@ -47,6 +47,9 @@ const editorStyles = `
 .toolbar input { flex: 1; }
 .toolbar button { flex: 0 0 auto; }
 .category > summary { font-weight: 600; color: var(--primary-text-color); padding: 6px 0; }
+.hint[hidden] { display: none; }
+.info-btn { flex: 0 0 auto; width: 28px; height: 28px; padding: 0; border-radius: 50%; cursor: pointer; font: italic 600 14px serif; border: 1px solid var(--divider-color, #ccc); background: transparent; color: var(--secondary-text-color, #727272); }
+.info-btn[aria-expanded="true"] { background: var(--primary-color, #03a9f4); border-color: transparent; color: var(--text-primary-color, #fff); }
 .category.single > summary { display: none; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 999px; cursor: pointer; border: 1px solid var(--divider-color, #ccc); background: transparent; color: var(--primary-text-color); }
@@ -137,6 +140,7 @@ export class EnergyFlowCardEditor extends HTMLElement {
   private closedCategories = new Set<DeviceCategory>();
   /** Category chip selected in the devices tab; undefined = all categories. */
   private categoryFilter: DeviceCategory | undefined;
+  private showHomeHint = false;
   private _hass?: Hass;
   private lastEmitted = '';
   /** Welke uitklapsecties ("Geavanceerd") openstaan; overleeft het opnieuw tekenen van de editor. */
@@ -358,7 +362,17 @@ export class EnergyFlowCardEditor extends HTMLElement {
     });
     const add = html('button', { class: 'btn primary', type: 'button' }, `+ ${t('ed_add_device', lang)}`);
     add.addEventListener('click', () => this.addDevice());
-    const wrap = html('div', { class: 'stack' }, html('div', { class: 'toolbar' }, search, add), html('p', { class: 'hint' }, t('ed_home_auto', lang)));
+    // The explanation is only shown while there are no devices; afterwards the info button toggles it.
+    const hasDevices = this.nodes.some((n) => normalizeType(n.type) !== 'home');
+    const hint = html('p', { class: 'hint' }, t('ed_home_auto', lang));
+    hint.hidden = hasDevices && !this.showHomeHint;
+    const info = html('button', { class: 'info-btn', type: 'button', title: t('ed_home_auto', lang), 'aria-label': t('ed_home_auto', lang), 'aria-expanded': String(!hint.hidden) }, 'i');
+    info.addEventListener('click', () => {
+      this.showHomeHint = !this.showHomeHint;
+      hint.hidden = !this.showHomeHint;
+      info.setAttribute('aria-expanded', String(this.showHomeHint));
+    });
+    const wrap = html('div', { class: 'stack' }, html('div', { class: 'toolbar' }, search, ...(hasDevices ? [info] : []), add), hint);
 
     const resolved = this.resolve();
     const graph = typeof resolved === 'string' ? undefined : resolved;

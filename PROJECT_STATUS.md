@@ -37,6 +37,13 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-12-02: uitleg "Home wordt automatisch toegevoegd" achter infoknop
+
+- **Branch:** `feat/editor-ha-style`, niet gepusht, geen PR. **Versie:** 1.1.0 (niet verhoogd).
+- **Gewijzigde bestanden:** `src/editor/EnergyFlowCardEditor.ts`, `CHANGELOG.md`, `PROJECT_STATUS.md`.
+- **Doel:** de uitleg staat alleen bij een lege lijst; daarna schakelt een i-knop naast het zoekveld de tekst (ook als `title`). Teksten en vertalingen ongewijzigd.
+- **Tests:** `npm run check` in Docker: 237 geslaagd / 0 mislukt. Knop gecontroleerd in headless Chromium; nog niet in een echte Home Assistant.
+
 ### 2026-12-02: categoriefilter in de apparatenlijst van de editor
 
 - **Branch:** `feat/editor-ha-style`, niet gepusht, geen PR. **Versie:** 1.1.0 (niet verhoogd).
