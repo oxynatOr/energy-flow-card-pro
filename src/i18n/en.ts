@@ -144,6 +144,8 @@ export const en = {
   ed_values: 'Measurements',
   ed_options: 'Options',
   ed_section_display: 'Appearance',
+  ed_filter: 'Filter by category',
+  ed_filter_all: 'All',
   ed_cat_grid: 'Grid',
   ed_cat_battery: 'Battery',
   ed_cat_sources: 'Producers',

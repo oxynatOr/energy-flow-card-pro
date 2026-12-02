@@ -47,6 +47,10 @@ const editorStyles = `
 .toolbar input { flex: 1; }
 .toolbar button { flex: 0 0 auto; }
 .category > summary { font-weight: 600; color: var(--primary-text-color); padding: 6px 0; }
+.category.single > summary { display: none; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 999px; cursor: pointer; border: 1px solid var(--divider-color, #ccc); background: transparent; color: var(--primary-text-color); }
+.chip.selected { background: var(--primary-color, #03a9f4); border-color: transparent; color: var(--text-primary-color, #fff); }
 .item { border: 1px solid var(--divider-color, #e0e0e0); border-radius: 8px; }
 .item > summary { display: flex; align-items: center; gap: 8px; padding: 9px 10px; font-size: 14px; color: var(--primary-text-color); list-style: none; }
 .item > summary::-webkit-details-marker { display: none; }
@@ -131,6 +135,8 @@ export class EnergyFlowCardEditor extends HTMLElement {
   private search = '';
   /** Collapsed device categories; they are open by default. */
   private closedCategories = new Set<DeviceCategory>();
+  /** Category chip selected in the devices tab; undefined = all categories. */
+  private categoryFilter: DeviceCategory | undefined;
   private _hass?: Hass;
   private lastEmitted = '';
   /** Welke uitklapsecties ("Geavanceerd") openstaan; overleeft het opnieuw tekenen van de editor. */
@@ -358,11 +364,32 @@ export class EnergyFlowCardEditor extends HTMLElement {
     const graph = typeof resolved === 'string' ? undefined : resolved;
     if (typeof resolved === 'string') wrap.append(html('div', { class: 'error' }, resolved));
     const devices = this.nodes.filter((n) => normalizeType(n.type) !== 'home');
+    const present = DEVICE_CATEGORIES.filter((category) => devices.some((n) => deviceCategory(n.type) === category));
+    // A filter for a category that no longer has devices falls back to "all".
+    if (this.categoryFilter && !present.includes(this.categoryFilter)) this.categoryFilter = undefined;
+    const active = this.categoryFilter;
+    if (present.length > 1) {
+      const chips = html('div', { class: 'chips', role: 'group', 'aria-label': t('ed_filter', lang) });
+      const chip = (label: string, value: DeviceCategory | undefined) => {
+        const button = html('button', { class: `chip${active === value ? ' selected' : ''}`, type: 'button', 'aria-pressed': active === value ? 'true' : 'false' }, label);
+        button.addEventListener('click', () => {
+          this.categoryFilter = value;
+          this.render();
+        });
+        return button;
+      };
+      chips.append(chip(`${t('ed_filter_all', lang)} ${devices.length}`, undefined));
+      for (const category of present) {
+        chips.append(chip(`${t(`ed_cat_${category}`, lang)} ${devices.filter((n) => deviceCategory(n.type) === category).length}`, category));
+      }
+      wrap.append(chips);
+    }
     for (const category of DEVICE_CATEGORIES) {
+      if (active && category !== active) continue;
       const members = devices.filter((n) => deviceCategory(n.type) === category);
       if (!members.length) continue;
-      const box = html('details', { class: 'category', 'data-category': category }, html('summary', {}, `${t(`ed_cat_${category}`, lang)} (${members.length})`));
-      box.open = !this.closedCategories.has(category);
+      const box = html('details', { class: `category${active ? ' single' : ''}`, 'data-category': category }, html('summary', {}, `${t(`ed_cat_${category}`, lang)} (${members.length})`));
+      box.open = !!active || !this.closedCategories.has(category);
       box.addEventListener('toggle', () => {
         if (this.search) return; // opened by the search, not by the user
         if (box.open) this.closedCategories.delete(category);
@@ -605,7 +632,7 @@ export class EnergyFlowCardEditor extends HTMLElement {
         if (match) hits++;
       });
       box.hidden = hits === 0;
-      box.open = needle ? true : !this.closedCategories.has(box.getAttribute('data-category') as DeviceCategory);
+      box.open = needle || this.categoryFilter ? true : !this.closedCategories.has(box.getAttribute('data-category') as DeviceCategory);
     });
   }
 
@@ -718,6 +745,7 @@ export class EnergyFlowCardEditor extends HTMLElement {
     // Bestaat er al een handmatige lijst met verbindingen, dan sluit een nieuw apparaat automatisch aan op Home.
     if (this.config.connections) this.config.connections.push(this.homeConnection(node.id!, 'consumer'));
     this.search = '';
+    if (this.categoryFilter && this.categoryFilter !== 'consumers') this.categoryFilter = undefined;
     this.closedCategories.delete('consumers');
     this.openSections.add(`device:${node.id}`);
     this.commit();

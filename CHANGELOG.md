@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Changed
+- Editor: a row of category chips (All, Grid, Battery, Producers, Consumers, with counts) above the device list shows one category at a time.
 - Editor: the device form uses collapsible panels with an icon and chevron in the style of Home Assistant's own card editors (Measurements, Appearance, Options, Extra entities in the popup); the colors block looks the same.
 - The price fields in the card header are labelled as prices ("Import price", "Export price"), so they are not read as costs.
 - Title, path with back button and prices share one header row that scales with the card width; the history bar text scales too. Cards with prices but no title get a header row instead of an overlay.

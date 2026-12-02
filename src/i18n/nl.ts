@@ -145,6 +145,8 @@ export const nl: Messages = {
   ed_values: 'Meetwaarden',
   ed_options: 'Opties',
   ed_section_display: 'Weergave',
+  ed_filter: 'Filter op categorie',
+  ed_filter_all: 'Alles',
   ed_cat_grid: 'Net',
   ed_cat_battery: 'Batterij',
   ed_cat_sources: 'Opwekkers',

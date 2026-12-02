@@ -145,6 +145,8 @@ export const de: Messages = {
   ed_values: 'Messwerte',
   ed_options: 'Optionen',
   ed_section_display: 'Darstellung',
+  ed_filter: 'Nach Kategorie filtern',
+  ed_filter_all: 'Alle',
   ed_cat_grid: 'Netz',
   ed_cat_battery: 'Batterie',
   ed_cat_sources: 'Erzeuger',

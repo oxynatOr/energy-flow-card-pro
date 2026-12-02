@@ -37,6 +37,13 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-12-02: categoriefilter in de apparatenlijst van de editor
+
+- **Branch:** `feat/editor-ha-style`, niet gepusht, geen PR. **Versie:** 1.1.0 (niet verhoogd).
+- **Gewijzigde bestanden:** `src/editor/EnergyFlowCardEditor.ts`, `src/i18n/{en,nl,de}.ts`, `CHANGELOG.md`, `PROJECT_STATUS.md`.
+- **Doel:** chips (Alles, Net, Batterij, Opwekkers, Verbruikers, met aantallen) boven de lijst tonen één categorie tegelijk; zoeken blijft combineerbaar. Een filter voor een lege categorie valt terug op "Alles".
+- **Tests:** `npm run check` in Docker: 237 geslaagd / 0 mislukt. Klik op een chip gecontroleerd in headless Chromium; nog niet in een echte Home Assistant.
+
 ### 2026-12-02: editor in Home Assistant-stijl (prototype)
 
 - **Branch:** `feat/editor-ha-style` (van `feat/editor-overview`), niet gepusht, geen PR. **Versie:** 1.1.0 (niet verhoogd).
