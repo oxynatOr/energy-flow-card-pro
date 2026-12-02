@@ -208,7 +208,7 @@ export class EnergyFlowCardEditor extends HTMLElement {
   private _hass?: Hass;
   private lastEmitted = '';
   /** Welke uitklapsecties ("Geavanceerd") openstaan; overleeft het opnieuw tekenen van de editor. */
-  private openSections = new Set<string>(['view']);
+  private openSections = new Set<string>(['view', 'home']);
   /** Sources picked with "+ source" that do not have a target yet; they only exist in the editor. */
   private pendingSources = new Set<string>();
   /** Uitkomst van de laatste import uit het energiedashboard (getoond onder de knop). */
@@ -1490,18 +1490,22 @@ export class EnergyFlowCardEditor extends HTMLElement {
     const importButton = html('button', { class: 'btn', type: 'button' }, t('ed_import_energy', lang));
     importButton.addEventListener('click', () => void this.importFromEnergyDashboard());
 
+    const minutes = this.config.stale_minutes ?? 15;
+    const monitoring = this.headExtra(
+      this.panel('monitoring', t('ed_panel_monitoring', lang), 'mdi:bell-outline', this.field(t('ed_stale_minutes', lang), stale)),
+      html('span', { class: 'head-status' }, minutes === 0 ? t('ed_status_off', lang) : `${minutes} min`),
+    );
+
     return html(
       'div',
       { class: 'stack' },
-      this.field(t('ed_home_entity', lang), homePower),
-      this.field(t('ed_home_warning_power', lang), homeWarning),
-      this.field(t('ed_stale_minutes', lang), stale),
+      this.panel('home', t('ed_panel_home', lang), 'mdi:home-lightning-bolt-outline', this.field(t('ed_home_entity', lang), homePower), this.field(t('ed_home_warning_power', lang), homeWarning)),
+      monitoring,
+      this.panel('import', t('ed_panel_import', lang), 'mdi:lightning-bolt-circle', html('div', { class: 'row' }, importButton), html('p', { class: 'hint' }, this.importMessage ?? t('ed_import_hint', lang))),
       this.checkbox(t('ed_demo', lang), this.config.demo === true, (checked) => {
         if (checked) this.config.demo = true;
         else delete this.config.demo;
       }),
-      html('div', { class: 'row' }, importButton),
-      html('p', { class: 'hint' }, this.importMessage ?? t('ed_import_hint', lang)),
     );
   }
 

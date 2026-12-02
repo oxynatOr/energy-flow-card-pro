@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Changed
+- Editor: the general tab uses panels for the home sensor, monitoring (stale warning, with its current value in the head) and the energy dashboard import; the demo mode is a switch.
 - Editor: "Home" is the first source card with its devices as chips; new connections start with "+ add source" and then "+ target" instead of a From/To form.
 - Editor: prices tab with a mode switch, two price tiles (with a "in header" switch each), currency and a collapsed CO2 sensor; display tab with layout tiles and panels for size, animation, display and colors, using switches instead of checkboxes.
 - Editor: the built-in preview at the bottom of the display tab is gone, Home Assistant's own preview is used; problems with the configuration are still reported.

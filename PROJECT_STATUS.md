@@ -37,6 +37,13 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-12-02: editor-tab Algemeen met panelen
+
+- **Branch:** `feat/editor-ha-style`, niet gepusht, geen PR. **Versie:** 1.1.0 (niet verhoogd).
+- **Gewijzigde bestanden:** `src/editor/EnergyFlowCardEditor.ts`, `src/i18n/{en,nl,de}.ts`, `CHANGELOG.md`, `PROJECT_STATUS.md`.
+- **Doel:** panelen Huis, Bewaking (met de actuele waarde in de kop) en Energiedashboard; demo-modus als schakelaar. YAML-formaat ongewijzigd.
+- **Tests:** `npm run check` in Docker: 238 geslaagd / 0 mislukt. Uiterlijk gecontroleerd in headless Chromium; nog niet in een echte Home Assistant.
+
 ### 2026-12-02: editor-tabs Verbindingen, Prijzen en Weergave vernieuwd
 
 - **Branch:** `feat/editor-ha-style`, niet gepusht, geen PR. **Versie:** 1.1.0 (niet verhoogd).
