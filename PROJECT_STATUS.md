@@ -37,6 +37,14 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-12-02: `feat/editor-ha-style` gepusht en branch `custom` aangemaakt
+
+- **Branches:** `feat/editor-ha-style` naar `oxynatOr/energy-flow-card-pro` gepusht, op verzoek van de gebruiker. `custom` is lokaal aangemaakt vanaf deze branch (eigen versie; `main` blijft een kopie van upstream). Geen PR. **Versie:** 1.1.0 (niet verhoogd).
+- **Gewijzigde bestanden:** `PROJECT_STATUS.md`.
+- **Doel:** de aanduiding "niet gepusht" bij de editor-vermeldingen van vandaag is hiermee achterhaald.
+- **Tests:** geen codewijziging; `npm run check` op de laatste codecommit: 238 geslaagd / 0 mislukt.
+- **Vervolgstap:** PR-branches blijven gebaseerd op upstream `main`, nooit op `custom`.
+
 ### 2026-12-02: editor-tab Algemeen met panelen
 
 - **Branch:** `feat/editor-ha-style`, niet gepusht, geen PR. **Versie:** 1.1.0 (niet verhoogd).
