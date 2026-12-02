@@ -8,6 +8,7 @@
 - New option `history_bar` (`series`, `events`, `seconds_per_hour`, `style`, `height`, `hours`); `show_history_bar` still works. Editor: panel "History bar" in the display tab.
 
 ### Changed
+- History (bar and popup graphs) loads from the recorder statistics first (5-minute means, hourly beyond 48 h) and only asks the slow state history for sensors without statistics; on a large database the bar used to need about two minutes.
 - Editor: the general tab uses panels for the home sensor, monitoring (stale warning, with its current value in the head) and the energy dashboard import; the demo mode is a switch.
 - Editor: "Home" is the first source card with its devices as chips; new connections start with "+ add source" and then "+ target" instead of a From/To form.
 - Editor: prices tab with a mode switch, two price tiles (with a "in header" switch each), currency and a collapsed CO2 sensor; display tab with layout tiles and panels for size, animation, display and colors, using switches instead of checkboxes.

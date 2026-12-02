@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { bucketize, fetchHistory, fetchHistoryBatch, unitFactor } from '../src/helpers/historyHelper';
+import { bucketize, fetchHistory, fetchHistoryBatch, fetchSeriesBatch, unitFactor } from '../src/helpers/historyHelper';
 import type { Hass } from '../src/types/hass';
 
 describe('history helper', () => {
@@ -50,5 +50,36 @@ describe('history helper', () => {
 
   it('rekent kW naar W om', () => {
     assert.equal(unitFactor('kW'), 1000);
+  });
+  it('uses statistics first and the state history only for sensors without statistics', async () => {
+    const calls: string[] = [];
+    const hass: Hass = {
+      states: {
+        'sensor.pv': { state: '0', attributes: { unit_of_measurement: 'kW' } },
+        'sensor.plain': { state: '0', attributes: { unit_of_measurement: 'W' } },
+      },
+      callWS: (async (message: Record<string, unknown>) => {
+        calls.push(`ws:${String(message.period)}`);
+        return { 'sensor.pv': [{ start: 1_000_000, mean: 1.5 }, { start: 1_300_000, mean: 2 }] };
+      }) as never,
+      callApi: (async (_m: string, path: string) => {
+        calls.push(`api:${decodeURIComponent(path.split('filter_entity_id=')[1] ?? '').split('&')[0]}`);
+        return [[{ entity_id: 'sensor.plain', state: '7', last_changed: '2026-09-19T12:00:00Z' }]] as never;
+      }) as never,
+    };
+    const out = await fetchSeriesBatch(hass, ['sensor.pv', 'sensor.plain'], 24, Date.parse('2026-09-19T20:00:00Z'));
+    assert.deepEqual(calls, ['ws:5minute', 'api:sensor.plain']);
+    assert.equal(out.get('sensor.pv')?.[0]?.v, 1500);
+    assert.equal(out.get('sensor.plain')?.[0]?.v, 7);
+  });
+
+  it('falls back to the state history when statistics are not available', async () => {
+    const hass: Hass = {
+      states: {},
+      callWS: (async () => { throw new Error('unknown command'); }) as never,
+      callApi: (async () => [[{ entity_id: 'sensor.a', state: '3', last_changed: '2026-09-19T12:00:00Z' }]]) as never,
+    };
+    const out = await fetchSeriesBatch(hass, ['sensor.a'], 24, Date.parse('2026-09-19T20:00:00Z'));
+    assert.equal(out.get('sensor.a')?.[0]?.v, 3);
   });
 });

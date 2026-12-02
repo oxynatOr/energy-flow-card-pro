@@ -59,6 +59,72 @@ export async function fetchHistoryBatch(
   return result;
 }
 
+interface StatisticRow {
+  start: number | string;
+  mean?: number | null;
+  state?: number | null;
+}
+
+/**
+ * Reads the long-term statistics (5-minute means up to 2 days, hourly means beyond). They come from small
+ * statistics tables instead of the full state history, so this is far faster than `fetchHistoryBatch`.
+ * Only sensors with a state class have statistics; the others are simply missing from the result.
+ */
+export async function fetchStatisticsBatch(
+  hass: Hass,
+  entityIds: readonly string[],
+  hours: number,
+  now: number = Date.now(),
+): Promise<Map<string, HistoryPoint[]>> {
+  const result = new Map<string, HistoryPoint[]>();
+  const uniqueIds = [...new Set(entityIds.filter(Boolean))];
+  if (!hass.callWS || uniqueIds.length === 0) return result;
+  const startMs = now - hours * HOUR;
+  const response = await hass.callWS<Record<string, StatisticRow[]>>({
+    type: 'recorder/statistics_during_period',
+    start_time: new Date(startMs).toISOString(),
+    end_time: new Date(now).toISOString(),
+    statistic_ids: uniqueIds,
+    period: hours <= 48 ? '5minute' : 'hour',
+    types: ['mean'],
+  });
+  for (const id of uniqueIds) {
+    const rows = response?.[id];
+    if (!rows?.length) continue;
+    const factor = unitFactor(hass.states[id]?.attributes.unit_of_measurement);
+    const points: HistoryPoint[] = [];
+    for (const row of rows) {
+      const value = row.mean ?? row.state;
+      const stamp = typeof row.start === 'number' ? row.start : Date.parse(row.start);
+      if (typeof value !== 'number' || !Number.isFinite(value) || !Number.isFinite(stamp)) continue;
+      points.push({ t: Math.max(stamp, startMs), v: value * factor });
+    }
+    if (points.length) result.set(id, points);
+  }
+  return result;
+}
+
+/** Statistics first (fast); the state history only for the sensors that have none. */
+export async function fetchSeriesBatch(
+  hass: Hass,
+  entityIds: readonly string[],
+  hours: number,
+  now: number = Date.now(),
+): Promise<Map<string, HistoryPoint[]>> {
+  let result = new Map<string, HistoryPoint[]>();
+  try {
+    result = await fetchStatisticsBatch(hass, entityIds, hours, now);
+  } catch {
+    // no recorder statistics available: fall back to the state history below
+  }
+  const missing = [...new Set(entityIds.filter(Boolean))].filter((id) => (result.get(id)?.length ?? 0) < 2);
+  if (missing.length > 0) {
+    const rest = await fetchHistoryBatch(hass, missing, hours, now);
+    for (const [id, points] of rest) result.set(id, points);
+  }
+  return result;
+}
+
 /** Achterwaarts compatibele single-entity helper. */
 export async function fetchHistory(
   hass: Hass,

@@ -11,7 +11,7 @@ import {
   computeHomeReading,
   readNode,
 } from '../helpers/flowHelper';
-import { HistoryPoint, bucketize, fetchHistoryBatch } from '../helpers/historyHelper';
+import { HistoryPoint, bucketize, fetchSeriesBatch } from '../helpers/historyHelper';
 import { nearestHistoryPoint, replayRange } from '../helpers/replayHelper';
 import { advanceReplay, areaShape, clampToRange, detectEvents, historyBuckets, PLAY_SPEEDS, SERIES_SHORTCUTS, sumSeries, type BarEvent } from '../helpers/historyBar';
 import { buildMobileFocusGraph, countFocusableDescendants, isExpandable } from '../helpers/mobileFocusHelper';
@@ -1478,7 +1478,7 @@ export class EnergyFlowCard extends HTMLElement {
       const hours = cfg.historyBar.hours;
       const buckets = historyBuckets(hours);
       const start = end - hours * 3_600_000;
-      const raw = await fetchHistoryBatch(hass, entityIds, hours, end);
+      const raw = await fetchSeriesBatch(hass, entityIds, hours, end);
       if (this.config !== cfg) return;
       const series = new Map<string, Map<number, number>>();
       const timeline = Array.from({ length: buckets }, (_, i) => start + ((end - start) * i) / (buckets - 1));

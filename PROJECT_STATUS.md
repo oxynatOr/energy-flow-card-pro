@@ -37,6 +37,13 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-12-02: `feat/history-bar` (lokaal): geschiedenis sneller laden
+
+- **Branch:** `feat/history-bar`, niet gepusht. **Gewijzigde bestanden:** `src/helpers/historyHelper.ts`, `src/card/EnergyFlowCard.ts`, `tests/history.test.ts`, `CHANGELOG.md`, `PROJECT_STATUS.md`.
+- **Doel:** gebruiker meldt dat de balk pas na ca. 2 minuten verschijnt (stijl minimal, 24 u). Oorzaak (aanname, niet in echte HA gemeten): één grote REST-aanvraag op de volledige state-historie. Nu eerst `recorder/statistics_during_period` (5-minutengemiddelden tot 48 u, daarna uurgemiddelden), alleen sensoren zonder statistiek gebruiken de oude aanvraag; bij een fout valt alles terug op de oude weg.
+- **Tests:** `npm run check` in Docker: 250 geslaagd, 0 mislukt. Snelheid in echte HA nog niet gemeten.
+- **Vervolgstap:** gebruiker test in HA.
+
 ### 2026-12-02: `feat/history-bar` (lokaal, niet gepusht): nieuwe geschiedenisbalk
 
 - **Branch:** `feat/history-bar` (vanaf `custom`). Geen PR, niet gepusht. **Versie:** 1.1.0 (niet verhoogd).
