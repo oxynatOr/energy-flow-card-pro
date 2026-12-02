@@ -37,6 +37,15 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-12-02: `feat/history-bar` (lokaal): drie nieuwe layouts (arc, sankey, live)
+
+- **Branch:** `feat/history-bar`, niet gepusht. **Versie:** 1.1.0 (niet verhoogd).
+- **Gewijzigde bestanden:** `src/renderer/SankeyRenderer.ts` (nieuw), `tests/sankey.test.ts` (nieuw), `src/card/EnergyFlowCard.ts`, `src/card/styles.ts`, `src/config/CardConfig.ts`, `src/editor/EnergyFlowCardEditor.ts`, `src/i18n/{en,nl,de}.ts`, `CHANGELOG.md`, `PROJECT_STATUS.md`.
+- **Doel:** op verzoek van de gebruiker `layout.mode: arc | sankey | live`. `arc` hergebruikt de flow-layout met een gestippelde zonneboog; `sankey` en `live` tekenen banden uit dezelfde stromen (`computeFlows`) en nodes. Bestaande waarden (`flow`, `circle`, `straight`) en YAML blijven ongewijzigd.
+- **Beperkingen:** `live` is horizontaal (niet de verticale variant uit het mockup); in sankey-weergave geen hiërarchie-focus op mobiel; kleine apparaten worden samengevoegd.
+- **Tests:** `npm run check` in Docker: 255 geslaagd, 0 mislukt. Chromium-controle in demomodus: alle drie tekenen (12 boxes/11 banden, boog met tijden). Niet getest in echte HA.
+- **Vervolgstap:** gebruiker test in HA.
+
 ### 2026-12-02: `feat/history-bar` (lokaal): geschiedenis sneller laden
 
 - **Branch:** `feat/history-bar`, niet gepusht. **Gewijzigde bestanden:** `src/helpers/historyHelper.ts`, `src/card/EnergyFlowCard.ts`, `tests/history.test.ts`, `CHANGELOG.md`, `PROJECT_STATUS.md`.

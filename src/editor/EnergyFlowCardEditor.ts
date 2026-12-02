@@ -121,8 +121,8 @@ select.compact { width: auto; }
 .big-row input.big { font-size: 20px; font-weight: 500; padding: 4px 6px; width: 100%; min-width: 0; }
 .big-row .sm { white-space: nowrap; }
 .tile-switch { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--secondary-text-color); cursor: pointer; margin-top: 2px; }
-.layout-tiles { display: flex; gap: 8px; }
-.opt { flex: 1; font: inherit; font-size: 13px; padding: 10px 4px; border: 1px solid var(--divider-color, #ccc); border-radius: var(--ha-card-border-radius, 12px); background: transparent; color: var(--primary-text-color); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; --mdc-icon-size: 24px; }
+.layout-tiles { display: flex; flex-wrap: wrap; gap: 8px; }
+.opt { flex: 1 1 28%; font: inherit; font-size: 13px; padding: 10px 4px; border: 1px solid var(--divider-color, #ccc); border-radius: var(--ha-card-border-radius, 12px); background: transparent; color: var(--primary-text-color); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; --mdc-icon-size: 24px; }
 .opt.on { border-color: var(--primary-color, #03a9f4); background: color-mix(in srgb, var(--primary-color, #03a9f4) 12%, transparent); }
 details.panel > summary.has-extra::after { margin-left: 0; }
 details.panel > summary::after { flex: 0 0 auto; }
@@ -1398,12 +1398,16 @@ export class EnergyFlowCardEditor extends HTMLElement {
 
   private renderDisplay(): HTMLElement {
     const lang = this.uiLang;
-    const current = this.config.layout?.mode === 'circle' ? 'circle' : this.config.layout?.mode === 'straight' ? 'straight' : 'flow';
+    const known = ['circle', 'straight', 'arc', 'sankey', 'live'] as const;
+    const current = known.find((m) => m === this.config.layout?.mode) ?? 'flow';
     const layouts = html('div', { class: 'layout-tiles', role: 'group', 'aria-label': t('ed_layout', lang) });
     for (const [value, icon, short, long] of [
       ['flow', 'mdi:sitemap-outline', 'ed_layout_short_flow', 'ed_layout_flow'],
       ['straight', 'mdi:view-agenda-outline', 'ed_layout_short_straight', 'ed_layout_straight'],
       ['circle', 'mdi:chart-donut', 'ed_layout_short_circle', 'ed_layout_circle'],
+      ['arc', 'mdi:weather-sunny', 'ed_layout_short_arc', 'ed_layout_arc'],
+      ['sankey', 'mdi:chart-sankey', 'ed_layout_short_sankey', 'ed_layout_sankey'],
+      ['live', 'mdi:chart-timeline-variant', 'ed_layout_short_live', 'ed_layout_live'],
     ] as const) {
       const on = current === value;
       const button = html('button', { type: 'button', class: `opt${on ? ' on' : ''}`, 'aria-pressed': String(on), title: t(long, lang) }, html('ha-icon', { icon }), html('span', {}, t(short, lang)));

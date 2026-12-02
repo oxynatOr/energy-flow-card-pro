@@ -124,7 +124,7 @@ export interface CardConfig {
   /** Optionele weergavegroepen. De apparaten blijven echte nodes; alleen de presentatie wordt gegroepeerd. */
   groups?: DeviceGroupConfig[];
   connections?: ConnectionConfig[];
-  layout?: { mode?: 'flow' | 'circle' | 'straight' | 'auto' | 'eniris'; positions?: Record<string, Point> };
+  layout?: { mode?: 'flow' | 'circle' | 'straight' | 'auto' | 'eniris' | 'arc' | 'sankey' | 'live'; positions?: Record<string, Point> };
   /** Optional energy price configuration. */
   pricing?: PricingConfig;
   /** Optional color overrides for node/flow categories. Any valid CSS color can be used. */
@@ -140,7 +140,7 @@ export interface CardConfig {
 /** Layout blijft los van Node en Connection: "waar staat het?" Posities zijn percentages (0-100). */
 export interface LayoutConfig {
   /** "flow": energiestroom-weergave (standaard). "circle" en "straight" blijven beschikbaar. */
-  mode?: 'flow' | 'circle' | 'straight';
+  mode?: 'flow' | 'circle' | 'straight' | 'arc' | 'sankey' | 'live';
   positions?: Record<string, Point>;
 }
 
@@ -544,11 +544,11 @@ function parseGroups(raw: unknown, nodes: EnergyNode[], connections: Connection[
 function parseLayout(raw: unknown): LayoutConfig {
   if (raw === undefined || raw === null) return { mode: 'flow' };
   if (!isRecord(raw)) throw new ConfigError('err_object', { key: 'layout' });
-  if (raw.mode !== undefined && raw.mode !== 'flow' && raw.mode !== 'eniris' && raw.mode !== 'circle' && raw.mode !== 'straight' && raw.mode !== 'auto') {
+  if (raw.mode !== undefined && raw.mode !== 'flow' && raw.mode !== 'eniris' && raw.mode !== 'circle' && raw.mode !== 'straight' && raw.mode !== 'auto' && raw.mode !== 'arc' && raw.mode !== 'sankey' && raw.mode !== 'live') {
     throw new ConfigError('err_layout_mode');
   }
   // v0.7.0 schreef nog een oudere naam weg; behandel die stil als de standaard Flow-weergave zodat bestaande kaarten blijven werken.
-  const mode: 'flow' | 'circle' | 'straight' = raw.mode === 'circle' ? 'circle' : raw.mode === 'straight' ? 'straight' : 'flow';
+  const mode: NonNullable<LayoutConfig['mode']> = raw.mode === 'circle' || raw.mode === 'straight' || raw.mode === 'arc' || raw.mode === 'sankey' || raw.mode === 'live' ? raw.mode : 'flow';
   const positions: Record<string, Point> = {};
   if (raw.positions !== undefined) {
     if (!isRecord(raw.positions)) throw new ConfigError('err_object', { key: 'layout.positions' });

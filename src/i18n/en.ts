@@ -127,6 +127,13 @@ export const en = {
   ed_layout_short_flow: "Flow",
   ed_layout_short_straight: "Straight",
   ed_layout_short_circle: "Circle",
+  sankey_other: "Other",
+  ed_layout_short_arc: "Sun arc",
+  ed_layout_arc: "Sun arc: producers on an arc over the home",
+  ed_layout_short_sankey: "Sankey",
+  ed_layout_sankey: "Sankey: ribbons from sources through the home to the devices",
+  ed_layout_short_live: "Live flow",
+  ed_layout_live: "Live flow: compact ribbons in solid colors",
   ed_panel_size: "Size",
   ed_panel_animation: "Animation",
   ed_panel_view: "Display",
@@ -384,7 +391,7 @@ export const en = {
   err_group_parents: 'Group "{group}" contains devices with different connection points.',
   err_group_children: 'Group "{group}": device "{name}" cannot be grouped while consumers are connected behind it.',
   err_group_twice: 'Device "{name}" is in more than one visible group.',
-  err_layout_mode: '"layout.mode" must be "flow", "circle" or "straight".',
+  err_layout_mode: '"layout.mode" must be "flow", "circle", "straight", "arc", "sankey" or "live".',
   err_position: 'The position of "{key}" needs a numeric x and y (0-100).',
 };
 

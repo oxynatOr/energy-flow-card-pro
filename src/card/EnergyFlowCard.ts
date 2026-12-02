@@ -26,7 +26,8 @@ import { HOME_RADIUS, NODE_RADIUS, computeLayout } from '../layout/AutoLayout';
 import type { Connection } from '../models/Connection';
 import { EnergyNode, advancedFieldsFor, fieldLabelKey } from '../models/Node';
 import { ConnectionElement, FlowContext, createConnectionElement, nearestRowGaps, stackConnections } from '../renderer/ConnectionRenderer';
-import { NodeElement, NodeView, createNodeElement, describeNode, formatDuration } from '../renderer/NodeRenderer';
+import { NodeElement, NodeView, createNodeElement, describeNode, displayNameOf, formatDuration } from '../renderer/NodeRenderer';
+import { drawSankey, layoutSankey } from '../renderer/SankeyRenderer';
 import { HistoryState, Popup, PopupModel, PopupRow, type PriceForecastModel } from '../renderer/PopupRenderer';
 import { html, setText, svg } from '../renderer/dom';
 import type { Hass } from '../types/hass';
@@ -80,6 +81,7 @@ export class EnergyFlowCard extends HTMLElement {
   private playLast = 0;
   private pickerOpen = false;
   private barKey = '';
+  private sankey?: { root: SVGSVGElement; style: 'sankey' | 'live'; key: string; width: number; height: number };
   /** State of charge history of the batteries, for the "battery full / empty" events. */
   private socHistory = new Map<string, HistoryPoint[]>();
   private demoStart = 0;
@@ -228,6 +230,7 @@ export class EnergyFlowCard extends HTMLElement {
     const root = this.shadowRoot!;
     this.nodeEls.clear();
     this.connEls = [];
+    this.sankey = undefined;
     const display = cfg ? buildDisplayGraph(cfg) : undefined;
     this.displayNodes = display?.nodes ?? [];
     this.displayConnections = display?.connections ?? [];
@@ -322,7 +325,71 @@ export class EnergyFlowCard extends HTMLElement {
     return el;
   }
 
+  /** Sankey views (B and C): ribbons instead of nodes and lines; drawn again whenever the flows change. */
+  private buildSankeySvg(cfg: ResolvedConfig, style: 'sankey' | 'live'): SVGSVGElement {
+    const nodes = this.displayNodes.length ? this.displayNodes : cfg.nodes;
+    const leaves = nodes.filter((n) => n.role === 'consumer').length;
+    const width = this.compactMobile ? 360 : 680;
+    const height = Math.min(560, Math.max(280, 24 * leaves + 80));
+    const root = svg('svg', { class: `flow sankey sk-${style}`, viewBox: `0 0 ${width} ${height}`, role: 'group' });
+    this.sankey = { root, style, key: '', width, height };
+    return root;
+  }
+
+  private updateSankey(): void {
+    const cfg = this.config;
+    const sk = this.sankey;
+    const computed = this.computed;
+    if (!cfg || !sk || !computed) return;
+    const nodes = this.displayNodes.length ? this.displayNodes : cfg.nodes;
+    const connections = this.displayConnections.length ? this.displayConnections : cfg.connections;
+    const home = nodes.find((n) => n.role === 'home');
+    if (!home) return;
+    const lang = this.language;
+    const edges = connections.flatMap((conn) => {
+      const v = computed.flows.get(conn.id);
+      if (!v) return [];
+      return v > 0 ? [{ from: conn.from, to: conn.to, value: v }] : [{ from: conn.to, to: conn.from, value: -v }];
+    });
+    const key = `${sk.style}|${this.language}|${edges.map((e) => `${e.from}>${e.to}:${Math.round(e.value / 5)}`).join(',')}`;
+    if (key === sk.key) return;
+    sk.key = key;
+    const layout = layoutSankey(
+      nodes.map((n) => ({ id: n.id, name: displayNameOf(n, lang), type: n.type })),
+      edges,
+      { homeId: home.id, width: sk.width, height: sk.height, labelWidth: this.compactMobile ? 110 : 150, otherLabel: t('sankey_other', lang) },
+    );
+    drawSankey(sk.root, layout, {
+      style: sk.style,
+      formatValue: (watts) => formatPower(watts, cfg.powerFormat, lang),
+      onOpen: (id) => this.openPopup(id),
+    });
+  }
+
+  /** Decoration for the sun arc layout: a dashed arc over the producers, with sunrise and sunset when HA knows them. */
+  private buildSunArc(positions: Map<string, Point>, nodes: readonly EnergyNode[], width: number): SVGGElement | undefined {
+    const producers = nodes.filter((n) => n.role === 'source').map((n) => positions.get(n.id)).filter((p): p is Point => !!p);
+    if (!producers.length) return undefined;
+    const cx = producers.reduce((sum, p) => sum + p.x, 0) / producers.length;
+    const cy = Math.min(...producers.map((p) => p.y));
+    const half = Math.min(230, cx - 16, width - cx - 16);
+    const y0 = cy + 78;
+    const g = svg('g', { class: 'sun-arc-layer', 'aria-hidden': 'true' });
+    g.append(svg('path', { class: 'sun-arc', d: `M${cx - half} ${y0} Q${cx} ${cy - 96} ${cx + half} ${y0}` }));
+    const sun = this._hass?.states['sun.sun']?.attributes;
+    const time = (value: unknown) => {
+      const d = typeof value === 'string' ? new Date(value) : undefined;
+      return d && Number.isFinite(d.getTime()) ? d.toLocaleTimeString(this.language || undefined, { hour: '2-digit', minute: '2-digit' }) : undefined;
+    };
+    const rise = time(sun?.next_rising);
+    const set = time(sun?.next_setting);
+    if (rise) { const el = svg('text', { class: 'sun-time', x: String(cx - half), y: String(y0 + 18), 'text-anchor': 'middle' }); el.textContent = rise; g.append(el); }
+    if (set) { const el = svg('text', { class: 'sun-time', x: String(cx + half), y: String(y0 + 18), 'text-anchor': 'middle' }); el.textContent = set; g.append(el); }
+    return g;
+  }
+
   private buildFlowSvg(cfg: ResolvedConfig): SVGSVGElement {
+    if (cfg.layout.mode === 'sankey' || cfg.layout.mode === 'live') return this.buildSankeySvg(cfg, cfg.layout.mode);
     const allNodes = this.displayNodes.length ? this.displayNodes : cfg.nodes;
     const allConnections = this.displayConnections.length ? this.displayConnections : cfg.connections;
     const focused = this.focusing(cfg) ? buildMobileFocusGraph(allNodes, allConnections, this.mobileFocusId) : undefined;
@@ -342,6 +409,10 @@ export class EnergyFlowCard extends HTMLElement {
     const root = svg('svg', { class: `flow layout-${layout.mode}`, viewBox: `0 0 ${layout.width} ${layout.height}`, role: 'group' });
     const connLayer = svg('g', { class: 'connections' });
     const nodeLayer = svg('g', { class: 'nodes' });
+    if (cfg.layout.mode === 'arc') {
+      const arc = this.buildSunArc(layout.positions, layoutNodes, layout.width);
+      if (arc) root.append(arc);
+    }
     root.append(connLayer, nodeLayer);
 
     // The endpoint with the most connections is the hub; arrows go next to the other one.
@@ -929,10 +1000,11 @@ export class EnergyFlowCard extends HTMLElement {
 
   private update(): void {
     const cfg = this.config;
-    if (!cfg || this.nodeEls.size === 0) return;
+    if (!cfg || (this.nodeEls.size === 0 && !this.sankey)) return;
     if (cfg.demo && document.hidden) return;
 
     this.computed = this.replayActive ? (this.computeReplay() ?? this.compute()) : this.compute();
+    if (this.sankey) this.updateSankey();
     this.updatePriceBadge();
     const ctx = { powerFormat: cfg.powerFormat, language: this.language };
     const visibleDiagnosticNodeIds = new Set(this.nodeEls.keys());
