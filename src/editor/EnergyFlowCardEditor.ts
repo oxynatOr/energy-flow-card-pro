@@ -1,7 +1,7 @@
 import { DIMENSION_UNITS, parseDimension, type Dimension } from '../helpers/cardSize';
 import { CardConfig, ColorConfig, DeviceGroupConfig, PricingConfig, ResolvedConfig, normalizeConfig } from '../config/CardConfig';
 import { hassLanguage, t } from '../helpers/i18n';
-import { DEVICE_CATEGORIES, deviceCategory, deviceTree, emittableConfig, fieldUnit, hasSingleFeed, modeStates, removeFromGroups, replaceNameReferences, setFeed, type DeviceCategory } from '../helpers/editorConfig';
+import { DEVICE_CATEGORIES, deviceCategory, deviceTree, emittableConfig, fieldUnit, formatSumPower, powerWatts, hasSingleFeed, modeStates, removeFromGroups, replaceNameReferences, setFeed, type DeviceCategory } from '../helpers/editorConfig';
 import type { ConnectionConfig } from '../models/Connection';
 import { NodeConfig, advancedFieldsFor, fieldLabelKey, generateId } from '../models/Node';
 import { html, setText } from '../renderer/dom';
@@ -33,6 +33,14 @@ const ICON_PRESETS: Array<{ value: string; key: string }> = [
 ];
 const CUSTOM_ICON = '__custom__';
 
+const CATEGORY_ICONS: Record<DeviceCategory, string> = {
+  grid: 'mdi:transmission-tower', battery: 'mdi:home-battery', sources: 'mdi:solar-power', consumers: 'mdi:power-plug', gas: 'mdi:fire',
+};
+/** Icon of a device line when no icon is configured; other types use their category's icon. */
+const TYPE_ICONS: Record<string, string> = {
+  grid: 'mdi:transmission-tower', battery: 'mdi:home-battery', solar: 'mdi:solar-power', gas: 'mdi:fire', backup: 'mdi:generator-portable', consumer: 'mdi:flash-outline',
+};
+
 
 const editorStyles = `
 :host { display: block; color: var(--primary-text-color); }
@@ -44,25 +52,45 @@ const editorStyles = `
 }
 .tab[aria-selected="true"] { color: var(--primary-text-color); border-bottom-color: var(--primary-color, #03a9f4); font-weight: 600; }
 .toolbar { display: flex; gap: 8px; align-items: center; }
-.toolbar input { flex: 1; }
+.toolbar input[type="text"] { flex: 1; border-radius: 999px; padding-left: 14px; }
 .toolbar button { flex: 0 0 auto; }
-.category > summary { font-weight: 600; color: var(--primary-text-color); padding: 6px 0; }
 .hint[hidden] { display: none; }
 .info-btn { flex: 0 0 auto; width: 28px; height: 28px; padding: 0; border-radius: 50%; cursor: pointer; font: italic 600 14px serif; border: 1px solid var(--divider-color, #ccc); background: transparent; color: var(--secondary-text-color, #727272); }
 .info-btn[aria-expanded="true"] { background: var(--primary-color, #03a9f4); border-color: transparent; color: var(--text-primary-color, #fff); }
 .category.single > summary { display: none; }
+.category.single .item:first-child { border-top: 0; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 999px; cursor: pointer; border: 1px solid var(--divider-color, #ccc); background: transparent; color: var(--primary-text-color); }
 .chip.selected { background: var(--primary-color, #03a9f4); border-color: transparent; color: var(--text-primary-color, #fff); }
-.item { border: 1px solid var(--divider-color, #e0e0e0); border-radius: 8px; }
-.item > summary { display: flex; align-items: center; gap: 8px; padding: 9px 10px; font-size: 14px; color: var(--primary-text-color); list-style: none; }
+details.category { border: 1px solid var(--divider-color, #e0e0e0); border-radius: var(--ha-card-border-radius, 12px); overflow: hidden; }
+details.category > summary { display: flex; align-items: center; gap: 10px; padding: 8px 12px; font-size: 14px; list-style: none; cursor: pointer; background: color-mix(in srgb, var(--secondary-text-color, #727272) 8%, transparent); }
+details.category > summary::-webkit-details-marker { display: none; }
+.cat-name { font-weight: 600; flex: 1; }
+.cat-count, .cat-sum { color: var(--secondary-text-color); font-variant-numeric: tabular-nums; font-size: 13px; }
+details.category > summary::after, .item > summary::after { content: ''; width: 7px; height: 7px; flex: 0 0 auto; border-right: 2px solid var(--secondary-text-color, #727272); border-bottom: 2px solid var(--secondary-text-color, #727272); transform: rotate(-45deg); transition: transform 0.15s; }
+details.category[open] > summary::after, .item[open] > summary::after { transform: rotate(45deg); }
+@media (prefers-reduced-motion: reduce) { details.category > summary::after, .item > summary::after { transition: none; } }
+.rows { display: flex; flex-direction: column; }
+details.category[open] > summary, .item[open] > summary { margin-bottom: 0; }
+.av { width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; --mdc-icon-size: 18px; background: color-mix(in srgb, var(--secondary-text-color, #727272) 14%, transparent); color: var(--secondary-text-color, #727272); }
+.av.cat-sources { color: var(--warning-color, #ff9800); }
+.av.cat-sources { background: color-mix(in srgb, var(--warning-color, #ff9800) 16%, transparent); }
+.av.cat-consumers { color: var(--primary-color, #03a9f4); background: color-mix(in srgb, var(--primary-color, #03a9f4) 14%, transparent); }
+.av.cat-battery { color: var(--success-color, #43a047); background: color-mix(in srgb, var(--success-color, #43a047) 14%, transparent); }
+.av.cat-gas { color: var(--error-color, #db4437); background: color-mix(in srgb, var(--error-color, #db4437) 12%, transparent); }
+.item { border-top: 1px solid var(--divider-color, #e0e0e0); }
+.item > summary { display: flex; align-items: center; gap: 10px; padding: 8px 12px; font-size: 14px; color: var(--primary-text-color); list-style: none; cursor: pointer; }
 .item > summary::-webkit-details-marker { display: none; }
-.item > summary::after { content: '▸'; color: var(--secondary-text-color); }
-.item[open] > summary::after { content: '▾'; }
-.item[open] > summary { margin-bottom: 0; border-bottom: 1px solid var(--divider-color, #e0e0e0); }
+.item[open] > summary { border-bottom: 1px solid var(--divider-color, #e0e0e0); }
 .item .body { display: flex; flex-direction: column; gap: 10px; padding: 12px; }
-.item .title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.item .reading { color: var(--secondary-text-color); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.item .name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.item .title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 500; }
+.item .sub { font-size: 11px; color: var(--secondary-text-color); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.item .value { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.item .reading { font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.item .bar { width: 44px; height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--secondary-text-color, #727272) 18%, transparent); overflow: hidden; }
+.item .fill { display: block; height: 100%; width: 0; border-radius: 2px; background: var(--primary-color, #03a9f4); }
+.add-row { display: flex; justify-content: flex-end; }
 .item .reading.problem { color: var(--error-color, #db4437); font-weight: 600; }
 .item[hidden] { display: none; }
 .hint { margin: 0; font-size: 14px; color: var(--secondary-text-color); line-height: 1.4; }
@@ -372,7 +400,7 @@ export class EnergyFlowCardEditor extends HTMLElement {
       hint.hidden = !this.showHomeHint;
       info.setAttribute('aria-expanded', String(this.showHomeHint));
     });
-    const wrap = html('div', { class: 'stack' }, html('div', { class: 'toolbar' }, search, ...(hasDevices ? [info] : []), add), hint);
+    const wrap = html('div', { class: 'stack' }, html('div', { class: 'toolbar' }, search, ...(hasDevices ? [info] : [])), hint);
 
     const resolved = this.resolve();
     const graph = typeof resolved === 'string' ? undefined : resolved;
@@ -402,28 +430,41 @@ export class EnergyFlowCardEditor extends HTMLElement {
       if (active && category !== active) continue;
       const members = devices.filter((n) => deviceCategory(n.type) === category);
       if (!members.length) continue;
-      const box = html('details', { class: `category${active ? ' single' : ''}`, 'data-category': category }, html('summary', {}, `${t(`ed_cat_${category}`, lang)} (${members.length})`));
+      const head = html('summary', {},
+        html('span', { class: `av cat-${category}` }, html('ha-icon', { icon: CATEGORY_ICONS[category] })),
+        html('span', { class: 'cat-name' }, t(`ed_cat_${category}`, lang)),
+        html('span', { class: 'cat-count' }, String(members.length)),
+        html('span', { class: 'cat-sum' }),
+      );
+      const box = html('details', { class: `category${active ? ' single' : ''}`, 'data-category': category }, head);
       box.open = !!active || !this.closedCategories.has(category);
       box.addEventListener('toggle', () => {
         if (this.search) return; // opened by the search, not by the user
         if (box.open) this.closedCategories.delete(category);
         else this.closedCategories.add(category);
       });
-      const list = html('div', { class: 'stack' });
-      for (const { node, depth } of deviceTree(members, graph)) list.append(this.renderDevice(node, depth));
+      const list = html('div', { class: 'rows' });
+      for (const { node, depth } of deviceTree(members, graph)) list.append(this.renderDevice(node, depth, category));
       box.append(list);
       wrap.append(box);
     }
+    wrap.append(html('div', { class: 'add-row' }, add));
     return wrap;
   }
 
   /** One line per device; the form is only built when the line is opened. */
-  private renderDevice(node: NodeConfig, depth: number): HTMLElement {
+  private renderDevice(node: NodeConfig, depth: number, category: DeviceCategory): HTMLElement {
     const key = `device:${node.id ?? ''}`;
     const title = html('span', { class: 'title' }, node.name || node.id || '');
+    const sub = html('span', { class: 'sub' }, node.power_entity ?? '');
     const reading = html('span', { class: 'reading', 'data-state-of': node.power_entity ?? '' });
-    const summary = html('summary', {}, title, reading);
-    const item = html('details', { class: 'item', 'data-id': node.id ?? '', style: depth ? `margin-left:${depth * 18}px` : undefined }, summary);
+    const icon = node.icon && /^[a-z0-9_-]+:[a-z0-9_-]+$/i.test(node.icon) ? node.icon : TYPE_ICONS[normalizeType(node.type) ?? 'consumer'] ?? CATEGORY_ICONS[category];
+    const summary = html('summary', {},
+      html('span', { class: `av cat-${category}` }, html('ha-icon', { icon })),
+      html('span', { class: 'name' }, title, sub),
+      html('span', { class: 'value' }, reading, html('span', { class: 'bar' }, html('span', { class: 'fill' }))),
+    );
+    const item = html('details', { class: 'item', 'data-id': node.id ?? '', 'data-depth': String(depth), style: depth ? `margin-left:${depth * 18}px` : undefined }, summary);
     const build = () => {
       if (item.querySelector('.body')) return;
       item.append(this.renderDeviceForm(node, title, reading));
@@ -631,6 +672,24 @@ export class EnergyFlowCardEditor extends HTMLElement {
       setText(el, problem ? '!' : entity ? `${entity.state}${unit ? ` ${unit}` : ''}` : '—');
       el.classList.toggle('problem', problem);
       el.title = problem ? id : '';
+    });
+    // Subtitle (entity), power bar and sum per category.
+    this.shadowRoot?.querySelectorAll<HTMLElement>('.category').forEach((box) => {
+      const rows = [...box.querySelectorAll<HTMLElement>('.item')].map((item) => {
+        const id = item.querySelector<HTMLElement>('[data-state-of]')?.getAttribute('data-state-of') ?? '';
+        const sub = item.querySelector<HTMLElement>('.sub');
+        if (sub) setText(sub, id);
+        return { item, watts: id ? powerWatts(this._hass!.states[id]) : undefined, top: item.getAttribute('data-depth') === '0' };
+      });
+      const max = Math.max(0, ...rows.map((r) => Math.abs(r.watts ?? 0)));
+      for (const { item, watts } of rows) {
+        const fill = item.querySelector<HTMLElement>('.fill');
+        if (fill) fill.style.width = max > 0 && watts !== undefined ? `${Math.max(2, Math.round((Math.abs(watts) / max) * 100))}%` : '0';
+      }
+      // Children are already part of their parent's reading, so only top-level rows are added up.
+      const known = rows.filter((r) => r.top && r.watts !== undefined);
+      const sum = box.querySelector<HTMLElement>('.cat-sum');
+      if (sum) setText(sum, known.length ? formatSumPower(known.reduce((total, r) => total + r.watts!, 0), this.uiLang) : '');
     });
   }
 

@@ -140,3 +140,17 @@ export function modeStates(
   const current = entity && entity.state !== 'unavailable' && entity.state !== 'unknown' ? [entity.state] : [];
   return [...new Set([...options, ...current, ...Object.keys(icons ?? {})])];
 }
+
+/** Power in watts from a sensor state with a W, kW or MW unit; anything else (or no number) gives undefined. */
+export function powerWatts(entity: { state: string; attributes?: Record<string, unknown> } | undefined): number | undefined {
+  if (!entity || entity.state.trim() === '') return undefined;
+  const value = Number(entity.state);
+  const factor = { w: 1, kw: 1000, mw: 1_000_000 }[String(entity.attributes?.unit_of_measurement ?? '').toLowerCase()];
+  return Number.isFinite(value) && factor ? value * factor : undefined;
+}
+
+/** Short power text for a category header: whole watts below 1 kW, otherwise kW with one decimal. */
+export function formatSumPower(watts: number, language?: string): string {
+  if (Math.abs(watts) < 1000) return `${Math.round(watts)} W`;
+  return `${(watts / 1000).toLocaleString(language || 'en', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kW`;
+}

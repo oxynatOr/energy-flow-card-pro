@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Changed
+- Editor: the device list is grouped into cards per category (icon, count and total power in the header); each device line shows an icon, its name, the power entity, the live value with a small bar and a chevron. "Add device" moved below the list.
 - Editor: the hint that the home node is added automatically is only shown while the device list is empty; afterwards an info button next to the search field toggles it.
 - Editor: a row of category chips (All, Grid, Battery, Producers, Consumers, with counts) above the device list shows one category at a time.
 - Editor: the device form uses collapsible panels with an icon and chevron in the style of Home Assistant's own card editors (Measurements, Appearance, Options, Extra entities in the popup); the colors block looks the same.

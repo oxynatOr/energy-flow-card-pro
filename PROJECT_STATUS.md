@@ -37,6 +37,13 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-12-02: apparatenlijst in de editor als gegroepeerde kaarten
+
+- **Branch:** `feat/editor-ha-style`, niet gepusht, geen PR. **Versie:** 1.1.0 (niet verhoogd).
+- **Gewijzigde bestanden:** `src/editor/EnergyFlowCardEditor.ts`, `src/helpers/editorConfig.ts` (`powerWatts`, `formatSumPower`), `tests/editorFields.test.ts`, `CHANGELOG.md`, `PROJECT_STATUS.md`.
+- **Doel:** per categorie een kaart met icoon, aantal en totaal vermogen (alleen bovenliggende apparaten, kinderen zitten al in de waarde van hun ouder); per regel icoon, naam, entiteit, live waarde met balkje en chevron. De knop "Apparaat toevoegen" staat onder de lijst.
+- **Tests:** `npm run check` in Docker: 238 geslaagd / 0 mislukt. Uiterlijk gecontroleerd in headless Chromium met vervangende icoon en entity-picker; nog niet in een echte Home Assistant.
+
 ### 2026-12-02: uitleg "Home wordt automatisch toegevoegd" achter infoknop
 
 - **Branch:** `feat/editor-ha-style`, niet gepusht, geen PR. **Versie:** 1.1.0 (niet verhoogd).
