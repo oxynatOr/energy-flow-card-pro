@@ -91,6 +91,18 @@ details.category[open] > summary, .item[open] > summary { margin-bottom: 0; }
 .item .bar { width: 44px; height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--secondary-text-color, #727272) 18%, transparent); overflow: hidden; }
 .item .fill { display: block; height: 100%; width: 0; border-radius: 2px; background: var(--primary-color, #03a9f4); }
 .add-row { display: flex; justify-content: flex-end; }
+.tags-wrap { padding: 12px; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; box-sizing: border-box; padding: 3px 4px 3px 4px; border: 1px solid var(--divider-color, #ccc); border-radius: 999px; font-size: 13px; color: var(--primary-text-color); background: transparent; }
+.tag .av { width: 22px; height: 22px; --mdc-icon-size: 14px; }
+.tag-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tag-x { border: 0; background: none; padding: 0 4px 0 0; cursor: pointer; color: var(--secondary-text-color, #727272); --mdc-icon-size: 16px; display: inline-flex; align-items: center; }
+.tag-x:hover { color: var(--error-color, #db4437); }
+select.tag.add { width: auto; border-style: dashed; padding: 5px 10px; color: var(--secondary-text-color, #727272); cursor: pointer; font: inherit; font-size: 13px; }
+.seg { display: inline-flex; border: 1px solid var(--divider-color, #ccc); border-radius: 999px; overflow: hidden; flex: 0 0 auto; }
+.seg button { font: inherit; font-size: 13px; padding: 8px 14px; border: 0; background: transparent; color: var(--primary-text-color); cursor: pointer; }
+.seg button.on { background: var(--primary-color, #03a9f4); color: var(--text-primary-color, #fff); }
+details.conn { margin-bottom: 0; }
 .item .reading.problem { color: var(--error-color, #db4437); font-weight: 600; }
 .item[hidden] { display: none; }
 .hint { margin: 0; font-size: 14px; color: var(--secondary-text-color); line-height: 1.4; }
@@ -452,13 +464,24 @@ export class EnergyFlowCardEditor extends HTMLElement {
     return wrap;
   }
 
+  /** Icon of a device: its own `icon` if it is an mdi-style name, otherwise a default for its type or category. */
+  private iconOf(node: NodeConfig): string {
+    if (node.icon && /^[a-z0-9_-]+:[a-z0-9_-]+$/i.test(node.icon)) return node.icon;
+    return TYPE_ICONS[normalizeType(node.type) ?? 'consumer'] ?? CATEGORY_ICONS[deviceCategory(node.type)];
+  }
+
+  /** A small round icon, tinted by the device's category. */
+  private avatar(node: NodeConfig): HTMLElement {
+    return html('span', { class: `av cat-${deviceCategory(node.type)}` }, html('ha-icon', { icon: this.iconOf(node) }));
+  }
+
   /** One line per device; the form is only built when the line is opened. */
   private renderDevice(node: NodeConfig, depth: number, category: DeviceCategory): HTMLElement {
     const key = `device:${node.id ?? ''}`;
     const title = html('span', { class: 'title' }, node.name || node.id || '');
     const sub = html('span', { class: 'sub' }, node.power_entity ?? '');
     const reading = html('span', { class: 'reading', 'data-state-of': node.power_entity ?? '' });
-    const icon = node.icon && /^[a-z0-9_-]+:[a-z0-9_-]+$/i.test(node.icon) ? node.icon : TYPE_ICONS[normalizeType(node.type) ?? 'consumer'] ?? CATEGORY_ICONS[category];
+    const icon = this.iconOf(node);
     const summary = html('summary', {},
       html('span', { class: `av cat-${category}` }, html('ha-icon', { icon })),
       html('span', { class: 'name' }, title, sub),
@@ -674,7 +697,7 @@ export class EnergyFlowCardEditor extends HTMLElement {
       el.title = problem ? id : '';
     });
     // Subtitle (entity), power bar and sum per category.
-    this.shadowRoot?.querySelectorAll<HTMLElement>('.category').forEach((box) => {
+    this.shadowRoot?.querySelectorAll<HTMLElement>('.category[data-category]').forEach((box) => {
       const rows = [...box.querySelectorAll<HTMLElement>('.item')].map((item) => {
         const id = item.querySelector<HTMLElement>('[data-state-of]')?.getAttribute('data-state-of') ?? '';
         const sub = item.querySelector<HTMLElement>('.sub');
@@ -696,7 +719,7 @@ export class EnergyFlowCardEditor extends HTMLElement {
   /** Hides devices that do not match the search; no redraw, so the search field keeps its focus. */
   private applySearch(): void {
     const needle = this.search.trim().toLowerCase();
-    this.shadowRoot?.querySelectorAll<HTMLDetailsElement>('.category').forEach((box) => {
+    this.shadowRoot?.querySelectorAll<HTMLDetailsElement>('.category[data-category]').forEach((box) => {
       let hits = 0;
       box.querySelectorAll<HTMLElement>('.item').forEach((item) => {
         const node = this.nodes.find((n) => n.id === item.getAttribute('data-id'));
@@ -767,46 +790,66 @@ export class EnergyFlowCardEditor extends HTMLElement {
     name.addEventListener('input', () => { group.name = name.value; });
     name.addEventListener('change', () => { group.name = name.value.trim(); this.commit(); });
 
-    const display = html('select');
-    display.append(
-      html('option', { value: 'grouped' }, t('ed_grouped', lang)),
-      html('option', { value: 'individual' }, t('ed_individual', lang)),
-    );
-    display.value = group.display === 'individual' ? 'individual' : 'grouped';
-    display.addEventListener('change', () => { group.display = display.value as 'grouped' | 'individual'; this.commit(); this.render(); });
+    const segment = html('div', { class: 'seg', role: 'group', 'aria-label': t('ed_group_display', lang) });
+    for (const [value, label] of [['grouped', t('ed_seg_sum', lang)], ['individual', t('ed_seg_single', lang)]] as const) {
+      const on = (group.display === 'individual' ? 'individual' : 'grouped') === value;
+      const button = html('button', { type: 'button', class: on ? 'on' : '', 'aria-pressed': String(on) }, label);
+      button.addEventListener('click', () => { group.display = value; this.commit(); this.render(); });
+      segment.append(button);
+    }
 
     const remove = html('button', { class: 'btn danger', type: 'button' }, t('ed_remove', lang));
     remove.addEventListener('click', () => { this.groups.splice(index, 1); if (!this.groups.length) delete this.config.groups; this.commit(); this.render(); });
 
-    const members = html('div', { class: 'stack' });
-    const selected = new Set(group.members ?? []);
+    // Members are chips; "+ device" adds one from a list of devices that are not in the group yet.
     const candidates = this.nodes.filter((n) => normalizeType(n.type) !== 'home' && normalizeType(n.type) !== 'backup');
-    for (const node of candidates) {
-      const id = node.id ?? '';
-      const cb = html('input', { type: 'checkbox' });
-      cb.checked = selected.has(id) || (!!node.name && selected.has(node.name));
-      cb.addEventListener('change', () => {
-        const set = new Set((group.members ?? []).map(String));
-        if (cb.checked) set.add(id); else { set.delete(id); if (node.name) set.delete(node.name); }
-        group.members = [...set].filter(Boolean);
-        this.draftGroups.add(group);
-        this.commit();
-      });
-      members.append(html('label', { class: 'check' }, cb, node.name || id));
+    const entries = (group.members ?? []).map(String);
+    const matches = (node: NodeConfig, entry: string) => entry === node.id || (!!node.name && entry === node.name);
+    const setMembers = (next: string[]) => {
+      group.members = next;
+      this.draftGroups.add(group);
+      this.commit();
+      this.render();
+    };
+    const tags = html('div', { class: 'tags' });
+    for (const entry of entries) {
+      const node = candidates.find((n) => matches(n, entry));
+      const rm = html('button', { class: 'tag-x', type: 'button', 'aria-label': `${t('ed_remove', lang)}: ${node?.name || entry}` }, html('ha-icon', { icon: 'mdi:close' }));
+      rm.addEventListener('click', () => setMembers(entries.filter((e) => e !== entry)));
+      tags.append(html('span', { class: 'tag' }, ...(node ? [this.avatar(node)] : []), html('span', { class: 'tag-name' }, node?.name || node?.id || entry), rm));
+    }
+    const free = candidates.filter((n) => !entries.some((e) => matches(n, e)));
+    if (free.length) {
+      const more = html('select', { class: 'tag add', 'aria-label': t('ed_add_member', lang) });
+      more.append(html('option', { value: '' }, t('ed_add_member', lang)));
+      for (const n of free) more.append(html('option', { value: n.id ?? '' }, n.name || n.id || ''));
+      more.addEventListener('change', () => { if (more.value) setMembers([...entries, more.value]); });
+      tags.append(more);
     }
 
     const icon = this.iconPicker(group.icon, (value) => { group.icon = value || undefined; this.commit(); this.render(); });
-    return this.section(
-      `group:${group.id ?? index}`,
-      `${group.name || group.id} (${group.members?.length ?? 0})`,
-      html(
-        'div', { class: 'device' },
-        html('div', { class: 'row' }, this.field(t('ed_group_name', lang), name), this.field(t('ed_group_display', lang), display)),
-        this.field(t('ed_group_members', lang), members),
+    const key = `group:${group.id ?? index}`;
+    const headIcon = group.icon && /^[a-z0-9_-]+:[a-z0-9_-]+$/i.test(group.icon) ? group.icon : 'mdi:group';
+    const card = html('details', { class: 'category conn', 'data-group': group.id ?? String(index) },
+      html('summary', {},
+        html('span', { class: 'av cat-sources' }, html('ha-icon', { icon: headIcon })),
+        html('span', { class: 'cat-name' }, group.name || group.id || ''),
+        html('span', { class: 'cat-count' }, String(entries.length)),
+      ),
+      html('div', { class: 'tags-wrap stack' },
+        html('div', { class: 'row' }, this.field(t('ed_group_name', lang), name), segment),
+        html('div', { class: 'hint' }, `${t('ed_group_members', lang)} (${entries.length})`),
+        tags,
         icon,
-        remove,
+        html('div', { class: 'add-row' }, remove),
       ),
     );
+    card.open = this.openSections.has(key);
+    card.addEventListener('toggle', () => {
+      if (card.open) this.openSections.add(key);
+      else this.openSections.delete(key);
+    });
+    return card;
   }
 
   private addDevice(): void {
@@ -957,17 +1000,49 @@ export class EnergyFlowCardEditor extends HTMLElement {
       homeLinks.append(html('label', { class: 'check' }, box, nameOf(device.id)));
     }
     const count = devices.filter((d) => linked(d.id, home.id)).length;
-    const wrap = html('div', { class: 'stack' }, this.section('homeLinks', `${t('ed_connected_home', lang)} (${count})`, homeLinks));
+    const wrap = html('div', { class: 'stack' }, this.panel('homeLinks', `${t('ed_connected_home', lang)} (${count})`, 'mdi:home-outline', homeLinks));
 
     wrap.append(html('h3', {}, t('ed_other_connections', lang)));
-    const list = html('ul', { class: 'list' });
+    // One card per source device; its targets are chips that can be removed.
+    const bySource = new Map<string, { to: string; index: number }[]>();
     resolved.connections.forEach((c, index) => {
       if (c.from === home.id || c.to === home.id) return;
-      const rm = html('button', { class: 'btn danger', type: 'button' }, t('ed_remove', lang));
-      rm.addEventListener('click', () => this.removeConnection(index));
-      list.append(html('li', {}, `${nameOf(c.from)} → ${nameOf(c.to)}`, rm));
+      bySource.set(c.from, [...(bySource.get(c.from) ?? []), { to: c.to, index }]);
     });
-    wrap.append(list.children.length ? list : html('p', { class: 'hint' }, t('ed_none_yet', lang)));
+    for (const [source, targets] of bySource) {
+      const sourceNode = resolved.nodes.find((n) => n.id === source);
+      const key = `conn:${source}`;
+      const card = html('details', { class: 'category conn', 'data-source': source },
+        html('summary', {},
+          sourceNode ? this.avatar(sourceNode.config) : html('span', { class: 'av' }),
+          html('span', { class: 'cat-name' }, nameOf(source)),
+          html('span', { class: 'cat-count' }, String(targets.length)),
+        ));
+      card.open = this.openSections.has(key);
+      card.addEventListener('toggle', () => {
+        if (card.open) this.openSections.add(key);
+        else this.openSections.delete(key);
+      });
+      const tags = html('div', { class: 'tags' });
+      for (const { to, index } of targets) {
+        const target = resolved.nodes.find((n) => n.id === to);
+        const rm = html('button', { class: 'tag-x', type: 'button', 'aria-label': `${t('ed_remove', lang)}: ${nameOf(to)}` }, html('ha-icon', { icon: 'mdi:close' }));
+        rm.addEventListener('click', () => this.removeConnection(index));
+        tags.append(html('span', { class: 'tag' }, ...(target ? [this.avatar(target.config)] : []), html('span', { class: 'tag-name' }, nameOf(to)), rm));
+      }
+      // "+ target": a select styled as a dashed chip that lists devices not yet connected to this source.
+      const free = devices.filter((d) => d.id !== source && !linked(source, d.id));
+      if (free.length) {
+        const more = html('select', { class: 'tag add', 'aria-label': t('ed_add_target', lang) });
+        more.append(html('option', { value: '' }, t('ed_add_target', lang)));
+        for (const d of free) more.append(html('option', { value: d.id }, nameOf(d.id)));
+        more.addEventListener('change', () => { if (more.value) this.addConnection(source, more.value); });
+        tags.append(more);
+      }
+      card.append(html('div', { class: 'tags-wrap' }, tags));
+      wrap.append(card);
+    }
+    if (!bySource.size) wrap.append(html('p', { class: 'hint' }, t('ed_none_yet', lang)));
 
     const options = (select: HTMLSelectElement) => {
       for (const d of devices) select.append(html('option', { value: d.id }, nameOf(d.id)));

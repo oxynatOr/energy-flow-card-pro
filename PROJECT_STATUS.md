@@ -37,6 +37,13 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-12-02: verbindingen en groepen in de editor als kaarten met chips
+
+- **Branch:** `feat/editor-ha-style`, niet gepusht, geen PR. **Versie:** 1.1.0 (niet verhoogd).
+- **Gewijzigde bestanden:** `src/editor/EnergyFlowCardEditor.ts`, `src/i18n/{en,nl,de}.ts`, `CHANGELOG.md`, `PROJECT_STATUS.md`.
+- **Doel:** "Andere verbindingen" per bronapparaat in een kaart met doelen als chips (verwijderen met het kruisje, toevoegen met "+ doel"); groepen met leden als chips, schakelaar Totaal/Apart en "+ apparaat" in plaats van een lange checkboxlijst. YAML-formaat ongewijzigd; de bestaande validatieregels voor groepen blijven gelden.
+- **Tests:** `npm run check` in Docker: 238 geslaagd / 0 mislukt. Verwijderen, toevoegen en omschakelen gecontroleerd in headless Chromium (vervangend icoon en entity-picker); nog niet in een echte Home Assistant.
+
 ### 2026-12-02: apparatenlijst in de editor als gegroepeerde kaarten
 
 - **Branch:** `feat/editor-ha-style`, niet gepusht, geen PR. **Versie:** 1.1.0 (niet verhoogd).
