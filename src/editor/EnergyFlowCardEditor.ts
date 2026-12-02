@@ -103,6 +103,30 @@ select.tag.add { width: auto; border-style: dashed; padding: 5px 10px; color: va
 .seg button { font: inherit; font-size: 13px; padding: 8px 14px; border: 0; background: transparent; color: var(--primary-text-color); cursor: pointer; }
 .seg button.on { background: var(--primary-color, #03a9f4); color: var(--text-primary-color, #fff); }
 details.conn { margin-bottom: 0; }
+.srow { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--divider-color, #e0e0e0); font-size: 14px; cursor: pointer; }
+.panel-body > .srow:first-child, .tags-wrap > .srow:first-child { border-top: 0; }
+.srow-text { flex: 1; display: flex; flex-direction: column; }
+.srow-text small { color: var(--secondary-text-color); font-size: 12px; }
+input.sw { appearance: none; -webkit-appearance: none; flex: 0 0 auto; width: 34px; height: 20px; margin: 0; border-radius: 10px; cursor: pointer; position: relative; background: color-mix(in srgb, var(--secondary-text-color, #727272) 40%, transparent); transition: background 0.15s; }
+input.sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
+input.sw:checked { background: var(--primary-color, #03a9f4); }
+input.sw:checked::after { transform: translateX(14px); }
+@media (prefers-reduced-motion: reduce) { input.sw, input.sw::after { transition: none; } }
+select.compact { width: auto; }
+.tiles { display: flex; flex-wrap: wrap; gap: 8px; }
+.tile { flex: 1 1 150px; min-width: 0; border: 1px solid var(--divider-color, #e0e0e0); border-radius: var(--ha-card-border-radius, 12px); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; box-sizing: border-box; }
+.tile .sm { font-size: 12px; color: var(--secondary-text-color); }
+.big-row { display: flex; align-items: baseline; gap: 6px; }
+.big-row input.big { font-size: 20px; font-weight: 500; padding: 4px 6px; width: 100%; min-width: 0; }
+.big-row .sm { white-space: nowrap; }
+.tile-switch { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--secondary-text-color); cursor: pointer; margin-top: 2px; }
+.layout-tiles { display: flex; gap: 8px; }
+.opt { flex: 1; font: inherit; font-size: 13px; padding: 10px 4px; border: 1px solid var(--divider-color, #ccc); border-radius: var(--ha-card-border-radius, 12px); background: transparent; color: var(--primary-text-color); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; --mdc-icon-size: 24px; }
+.opt.on { border-color: var(--primary-color, #03a9f4); background: color-mix(in srgb, var(--primary-color, #03a9f4) 12%, transparent); }
+details.panel > summary.has-extra::after { margin-left: 0; }
+details.panel > summary::after { flex: 0 0 auto; }
+details.panel > summary .head-extra { margin-left: auto; }
+.head-status { font-size: 13px; font-weight: 400; color: var(--secondary-text-color); }
 .item .reading.problem { color: var(--error-color, #db4437); font-weight: 600; }
 .item[hidden] { display: none; }
 .hint { margin: 0; font-size: 14px; color: var(--secondary-text-color); line-height: 1.4; }
@@ -184,8 +208,9 @@ export class EnergyFlowCardEditor extends HTMLElement {
   private _hass?: Hass;
   private lastEmitted = '';
   /** Welke uitklapsecties ("Geavanceerd") openstaan; overleeft het opnieuw tekenen van de editor. */
-  private openSections = new Set<string>();
-  private preview?: HTMLElement & { hass?: Hass };
+  private openSections = new Set<string>(['view']);
+  /** Sources picked with "+ source" that do not have a target yet; they only exist in the editor. */
+  private pendingSources = new Set<string>();
   /** Uitkomst van de laatste import uit het energiedashboard (getoond onder de knop). */
   private importMessage?: string;
   /** Groups edited in the editor; incomplete ones are not sent to Home Assistant yet. */
@@ -202,6 +227,7 @@ export class EnergyFlowCardEditor extends HTMLElement {
     if (incoming === this.lastEmitted || incoming === stable(this.config)) return;
     this.config = structuredClone(config);
     this.draftGroups.clear();
+    this.pendingSources.clear();
     if (!Array.isArray(this.config.nodes)) this.config.nodes = [];
     this.ensureIds();
     this.render();
@@ -213,7 +239,6 @@ export class EnergyFlowCardEditor extends HTMLElement {
     if (this.uiLang !== previousLanguage && this.shadowRoot?.hasChildNodes()) this.render();
     this.applyHassToPickers();
     this.updateReadings();
-    if (this.preview) this.preview.hass = hass;
   }
 
   private get uiLang(): string | undefined {
@@ -265,7 +290,6 @@ export class EnergyFlowCardEditor extends HTMLElement {
 
   private render(): void {
     const root = html('div', { class: 'wizard' }, this.renderTabs());
-    this.preview = undefined;
     const views: Record<Tab, () => HTMLElement> = {
       devices: () => this.renderDevices(),
       connections: () => this.renderConnections(),
@@ -336,6 +360,41 @@ export class EnergyFlowCardEditor extends HTMLElement {
       else this.openSections.delete(key);
     });
     return details;
+  }
+
+  /** Adds an element (a status text or a switch) to the head of a panel, in front of the chevron. */
+  private headExtra(panel: HTMLElement, extra: HTMLElement): HTMLElement {
+    extra.classList.add('head-extra');
+    const head = panel.querySelector('summary')!;
+    head.classList.add('has-extra');
+    head.append(extra);
+    return panel;
+  }
+
+  /** Pill-shaped choice between a few options. */
+  private segmented<T extends string>(options: readonly (readonly [T, string])[], current: T, onChange: (value: T) => void, label?: string): HTMLElement {
+    const seg = html('div', { class: 'seg', role: 'group', ...(label ? { 'aria-label': label } : {}) });
+    for (const [value, text] of options) {
+      const on = value === current;
+      const button = html('button', { type: 'button', class: on ? 'on' : '', 'aria-pressed': String(on) }, text);
+      button.addEventListener('click', () => onChange(value));
+      seg.append(button);
+    }
+    return seg;
+  }
+
+  private switchInput(checked: boolean, label: string, onChange: (checked: boolean) => void): HTMLInputElement {
+    const input = html('input', { type: 'checkbox', class: 'sw', role: 'switch', 'aria-label': label });
+    input.checked = checked;
+    input.addEventListener('change', () => onChange(input.checked));
+    return input;
+  }
+
+  /** A line with a label (and optional explanation) on the left and a switch on the right. */
+  private switchRow(label: string, sub: string | undefined, checked: boolean, onChange: (checked: boolean) => void): HTMLElement {
+    const text = html('span', { class: 'srow-text' }, label, ...(sub ? [html('small', {}, sub)] : []));
+    const row = html('label', { class: 'srow' }, text, this.switchInput(checked, label, onChange));
+    return row;
   }
 
   private field(label: string, control: HTMLElement): HTMLElement {
@@ -992,68 +1051,80 @@ export class EnergyFlowCardEditor extends HTMLElement {
     const nameOf = (id: string) => resolved.nodes.find((n) => n.id === id)?.name ?? (id === home.id ? t('home', lang) : id);
     const linked = (a: string, b: string) => resolved.connections.some((c) => (c.from === a && c.to === b) || (c.from === b && c.to === a));
 
-    const homeLinks = html('div', {});
-    for (const device of devices) {
-      const box = html('input', { type: 'checkbox' });
-      box.checked = linked(device.id, home.id);
-      box.addEventListener('change', () => this.toggleHomeLink(device.id, box.checked));
-      homeLinks.append(html('label', { class: 'check' }, box, nameOf(device.id)));
-    }
-    const count = devices.filter((d) => linked(d.id, home.id)).length;
-    const wrap = html('div', { class: 'stack' }, this.panel('homeLinks', `${t('ed_connected_home', lang)} (${count})`, 'mdi:home-outline', homeLinks));
-
-    wrap.append(html('h3', {}, t('ed_other_connections', lang)));
-    // One card per source device; its targets are chips that can be removed.
-    const bySource = new Map<string, { to: string; index: number }[]>();
-    resolved.connections.forEach((c, index) => {
-      if (c.from === home.id || c.to === home.id) return;
-      bySource.set(c.from, [...(bySource.get(c.from) ?? []), { to: c.to, index }]);
-    });
-    for (const [source, targets] of bySource) {
-      const sourceNode = resolved.nodes.find((n) => n.id === source);
-      const key = `conn:${source}`;
-      const card = html('details', { class: 'category conn', 'data-source': source },
-        html('summary', {},
-          sourceNode ? this.avatar(sourceNode.config) : html('span', { class: 'av' }),
-          html('span', { class: 'cat-name' }, nameOf(source)),
-          html('span', { class: 'cat-count' }, String(targets.length)),
-        ));
+    // One card per source: "Home" first, then every device that feeds others. Targets are chips with a remove button.
+    const tagFor = (id: string, onRemove: () => void) => {
+      const target = resolved.nodes.find((n) => n.id === id);
+      const rm = html('button', { class: 'tag-x', type: 'button', 'aria-label': `${t('ed_remove', lang)}: ${nameOf(id)}` }, html('ha-icon', { icon: 'mdi:close' }));
+      rm.addEventListener('click', onRemove);
+      return html('span', { class: 'tag' }, ...(target && target.role !== 'home' ? [this.avatar(target.config)] : []), html('span', { class: 'tag-name' }, nameOf(id)), rm);
+    };
+    const addSelect = (label: string, choices: { id: string; name: string }[], onPick: (id: string) => void) => {
+      const select = html('select', { class: 'tag add', 'aria-label': label });
+      select.append(html('option', { value: '' }, label));
+      for (const choice of choices) select.append(html('option', { value: choice.id }, choice.name));
+      select.addEventListener('change', () => { if (select.value) onPick(select.value); });
+      return select;
+    };
+    const sourceCard = (key: string, attrs: Record<string, string>, avatar: HTMLElement, name: string, count: string, tags: HTMLElement, ...extra: HTMLElement[]) => {
+      const card = html('details', { class: 'category conn', ...attrs },
+        html('summary', {}, avatar, html('span', { class: 'cat-name' }, name), html('span', { class: 'cat-count' }, count)));
       card.open = this.openSections.has(key);
       card.addEventListener('toggle', () => {
         if (card.open) this.openSections.add(key);
         else this.openSections.delete(key);
       });
-      const tags = html('div', { class: 'tags' });
-      for (const { to, index } of targets) {
-        const target = resolved.nodes.find((n) => n.id === to);
-        const rm = html('button', { class: 'tag-x', type: 'button', 'aria-label': `${t('ed_remove', lang)}: ${nameOf(to)}` }, html('ha-icon', { icon: 'mdi:close' }));
-        rm.addEventListener('click', () => this.removeConnection(index));
-        tags.append(html('span', { class: 'tag' }, ...(target ? [this.avatar(target.config)] : []), html('span', { class: 'tag-name' }, nameOf(to)), rm));
-      }
-      // "+ target": a select styled as a dashed chip that lists devices not yet connected to this source.
-      const free = devices.filter((d) => d.id !== source && !linked(source, d.id));
-      if (free.length) {
-        const more = html('select', { class: 'tag add', 'aria-label': t('ed_add_target', lang) });
-        more.append(html('option', { value: '' }, t('ed_add_target', lang)));
-        for (const d of free) more.append(html('option', { value: d.id }, nameOf(d.id)));
-        more.addEventListener('change', () => { if (more.value) this.addConnection(source, more.value); });
-        tags.append(more);
-      }
-      card.append(html('div', { class: 'tags-wrap' }, tags));
-      wrap.append(card);
-    }
-    if (!bySource.size) wrap.append(html('p', { class: 'hint' }, t('ed_none_yet', lang)));
-
-    const options = (select: HTMLSelectElement) => {
-      for (const d of devices) select.append(html('option', { value: d.id }, nameOf(d.id)));
-      return select;
+      card.append(html('div', { class: 'tags-wrap stack' }, tags, ...extra));
+      return card;
     };
-    const from = options(html('select'));
-    const to = options(html('select'));
-    if (devices.length > 1) to.selectedIndex = 1;
-    const add = html('button', { class: 'btn', type: 'button' }, t('ed_add_connection', lang));
-    add.addEventListener('click', () => this.addConnection(from.value, to.value));
-    wrap.append(html('div', { class: 'row' }, this.field(t('ed_from', lang), from), this.field(t('ed_to', lang), to), add));
+
+    const wrap = html('div', { class: 'stack' });
+    const homeLinked = devices.filter((d) => linked(d.id, home.id));
+    const homeTags = html('div', { class: 'tags' });
+    for (const device of homeLinked) homeTags.append(tagFor(device.id, () => this.toggleHomeLink(device.id, false)));
+    const homeFree = devices.filter((d) => !linked(d.id, home.id));
+    if (homeFree.length) homeTags.append(addSelect(t('ed_add_member', lang), homeFree.map((d) => ({ id: d.id, name: nameOf(d.id) })), (id) => this.toggleHomeLink(id, true)));
+    wrap.append(sourceCard('conn:home', { 'data-source': home.id },
+      html('span', { class: 'av cat-consumers' }, html('ha-icon', { icon: 'mdi:home-outline' })),
+      t('home', lang), `${homeLinked.length}/${devices.length}`, homeTags));
+
+    wrap.append(html('h3', {}, t('ed_other_connections', lang)));
+    const bySource = new Map<string, { to: string; index: number }[]>();
+    resolved.connections.forEach((c, index) => {
+      if (c.from === home.id || c.to === home.id) return;
+      bySource.set(c.from, [...(bySource.get(c.from) ?? []), { to: c.to, index }]);
+    });
+    for (const id of [...this.pendingSources]) {
+      if (bySource.has(id) || !devices.some((d) => d.id === id)) this.pendingSources.delete(id);
+    }
+    const sources = [...bySource.keys(), ...this.pendingSources];
+    for (const source of sources) {
+      const targets = bySource.get(source) ?? [];
+      const sourceNode = resolved.nodes.find((n) => n.id === source);
+      const tags = html('div', { class: 'tags' });
+      for (const { to, index } of targets) tags.append(tagFor(to, () => this.removeConnection(index)));
+      // "+ target": devices not yet connected to this source.
+      const free = devices.filter((d) => d.id !== source && !linked(source, d.id));
+      if (free.length) tags.append(addSelect(t('ed_add_target', lang), free.map((d) => ({ id: d.id, name: nameOf(d.id) })), (id) => this.addConnection(source, id)));
+      const extra: HTMLElement[] = [];
+      if (!targets.length) {
+        const dismiss = html('button', { class: 'btn danger', type: 'button' }, t('ed_remove', lang));
+        dismiss.addEventListener('click', () => { this.pendingSources.delete(source); this.render(); });
+        extra.push(html('p', { class: 'hint' }, t('ed_pending_hint', lang)), html('div', { class: 'add-row' }, dismiss));
+      }
+      wrap.append(sourceCard(`conn:${source}`, { 'data-source': source }, sourceNode ? this.avatar(sourceNode.config) : html('span', { class: 'av' }), nameOf(source), String(targets.length), tags, ...extra));
+    }
+    if (!sources.length) wrap.append(html('p', { class: 'hint' }, t('ed_none_yet', lang)));
+
+    // "+ source": pick a device that does not feed anything yet; its card appears with an empty "+ target".
+    const candidates = devices.filter((d) => !sources.includes(d.id));
+    if (candidates.length) {
+      const pick = addSelect(t('ed_add_source', lang), candidates.map((d) => ({ id: d.id, name: nameOf(d.id) })), (id) => {
+        this.pendingSources.add(id);
+        this.openSections.add(`conn:${id}`);
+        this.render();
+      });
+      wrap.append(html('div', { class: 'add-row', style: 'justify-content:center' }, pick));
+    }
     wrap.append(this.renderGroups());
     return wrap;
   }
@@ -1121,52 +1192,37 @@ export class EnergyFlowCardEditor extends HTMLElement {
   private renderPricing(): HTMLElement {
     const lang = this.uiLang;
     const pricing = this.pricingConfig();
-    const wrap = html('div', { class: 'device' },
-      html('h3', {}, t('ed_pricing', lang)),
-      html('p', { class: 'hint' }, t('ed_pricing_hint', lang)),
-    );
-
-    const mode = html('select');
-    for (const [value, key] of [
-      ['none', 'pricing_none'], ['fixed', 'pricing_fixed'], ['entities', 'pricing_entities'],
-    ] as const) {
-      const option = html('option', { value }, t(key, lang));
-      if ((pricing.mode ?? 'none') === value) option.selected = true;
-      mode.append(option);
-    }
-    mode.addEventListener('change', () => {
-      pricing.mode = mode.value as PricingConfig['mode'];
+    const mode = (pricing.mode ?? 'none') as 'none' | 'fixed' | 'entities';
+    const wrap = html('div', { class: 'stack' });
+    wrap.append(this.segmented([['none', t('pricing_none', lang)], ['fixed', t('pricing_fixed', lang)], ['entities', t('pricing_entities', lang)]] as const, mode, (value) => {
+      pricing.mode = value;
       this.commit();
       this.render();
-    });
-    wrap.append(this.field(t('pricing_mode', lang), mode));
+    }, t('pricing_mode', lang)));
+    wrap.append(html('p', { class: 'hint' }, t('ed_pricing_hint', lang)));
+
     const co2 = this.entityInput(this.config.co2_entity, false, (v) => {
       if (v) this.config.co2_entity = v; else delete this.config.co2_entity; this.commit();
     });
-    wrap.append(this.field(t('ed_co2_entity', lang), co2));
+    const co2Panel = this.panel('co2', t('ed_co2_entity', lang), 'mdi:molecule-co2', co2);
+    if (mode === 'none') return wrap.appendChild(co2Panel), wrap;
 
-    if ((pricing.mode ?? 'none') === 'none') return wrap;
-
-    const currency = html('select');
-    const currencies = ['EUR', 'CHF', 'GBP', 'USD'];
-    if (pricing.currency && !currencies.includes(pricing.currency)) currencies.push(pricing.currency);
-    for (const value of currencies) {
-      const option = html('option', { value }, value);
-      if ((pricing.currency ?? 'EUR') === value) option.selected = true;
-      currency.append(option);
-    }
-    currency.addEventListener('change', () => { pricing.currency = currency.value; this.commit(); });
-    wrap.append(this.field(t('pricing_currency', lang), currency));
-    for (const [key, label] of [['show_import_price', 'ed_show_import_price'], ['show_export_price', 'ed_show_export_price']] as const) {
-      wrap.append(this.checkbox(t(label, lang), this.config[key] !== false, (checked) => {
-        if (checked) delete this.config[key];
-        else this.config[key] = false;
-      }));
-    }
-
-    if (pricing.mode === 'fixed') {
-      const fixedField = (key: 'import_price' | 'export_price', label: string) => {
-        const input = html('input', { type: 'number', min: '0', step: '0.0001', inputmode: 'decimal' });
+    const unit = `${pricing.currency ?? 'EUR'}/kWh`;
+    const tile = (label: string, body: HTMLElement, key: 'show_import_price' | 'show_export_price', switchLabel: string) => html('div', { class: 'tile' },
+      html('div', { class: 'sm' }, label),
+      body,
+      html('label', { class: 'tile-switch' },
+        this.switchInput(this.config[key] !== false, switchLabel, (checked) => {
+          if (checked) delete this.config[key];
+          else this.config[key] = false;
+          this.commit();
+        }),
+        html('span', {}, t('ed_in_header', lang))),
+    );
+    const tiles = html('div', { class: 'tiles' });
+    if (mode === 'fixed') {
+      const priceInput = (key: 'import_price' | 'export_price') => {
+        const input = html('input', { type: 'number', min: '0', step: '0.0001', inputmode: 'decimal', class: 'big' });
         const current = pricing[key];
         if (typeof current === 'number') input.value = String(current);
         input.addEventListener('change', () => {
@@ -1175,25 +1231,45 @@ export class EnergyFlowCardEditor extends HTMLElement {
           else delete pricing[key];
           this.commit();
         });
-        return this.field(`${label} / kWh`, input);
+        return html('div', { class: 'big-row' }, input, html('span', { class: 'sm' }, unit));
       };
-      wrap.append(html('div', { class: 'row' }, fixedField('import_price', t('pricing_import', lang)), fixedField('export_price', t('pricing_export', lang))));
-      this.appendExtraPricing(wrap, pricing);
-      return wrap;
+      tiles.append(
+        tile(t('pricing_import', lang), priceInput('import_price'), 'show_import_price', t('ed_show_import_price', lang)),
+        tile(t('pricing_export', lang), priceInput('export_price'), 'show_export_price', t('ed_show_export_price', lang)),
+      );
+    } else {
+      const importEntity = this.entityInput(pricing.import_price_entity, false, (v) => {
+        if (v) pricing.import_price_entity = v; else delete pricing.import_price_entity; this.commit();
+      });
+      const exportEntity = this.entityInput(pricing.export_price_entity, false, (v) => {
+        if (v) pricing.export_price_entity = v; else delete pricing.export_price_entity; this.commit();
+      });
+      tiles.append(
+        tile(t('pricing_import_entity', lang), importEntity, 'show_import_price', t('ed_show_import_price', lang)),
+        tile(t('pricing_export_entity', lang), exportEntity, 'show_export_price', t('ed_show_export_price', lang)),
+      );
     }
+    wrap.append(tiles);
 
-    const importEntity = this.entityInput(pricing.import_price_entity, false, (v) => {
-      if (v) pricing.import_price_entity = v; else delete pricing.import_price_entity; this.commit();
-    });
-    const exportEntity = this.entityInput(pricing.export_price_entity, false, (v) => {
-      if (v) pricing.export_price_entity = v; else delete pricing.export_price_entity; this.commit();
-    });
-    wrap.append(this.field(t('pricing_import_entity', lang), importEntity), this.field(t('pricing_export_entity', lang), exportEntity));
-    const forecast = this.entityInput(pricing.price_forecast_entity, false, (v) => {
-      if (v) pricing.price_forecast_entity = v; else delete pricing.price_forecast_entity; this.commit();
-    });
-    wrap.append(this.field(t('pricing_forecast_entity', lang), forecast), html('p', { class: 'hint' }, t('pricing_forecast_hint', lang)));
+    const currency = html('select', { class: 'compact' });
+    const currencies = ['EUR', 'CHF', 'GBP', 'USD'];
+    if (pricing.currency && !currencies.includes(pricing.currency)) currencies.push(pricing.currency);
+    for (const value of currencies) {
+      const option = html('option', { value }, value);
+      if ((pricing.currency ?? 'EUR') === value) option.selected = true;
+      currency.append(option);
+    }
+    currency.addEventListener('change', () => { pricing.currency = currency.value; this.commit(); this.render(); });
+    wrap.append(html('label', { class: 'srow' }, html('span', { class: 'srow-text' }, t('pricing_currency', lang)), currency));
+
+    if (mode === 'entities') {
+      const forecast = this.entityInput(pricing.price_forecast_entity, false, (v) => {
+        if (v) pricing.price_forecast_entity = v; else delete pricing.price_forecast_entity; this.commit();
+      });
+      wrap.append(this.field(t('pricing_forecast_entity', lang), forecast), html('p', { class: 'hint' }, t('pricing_forecast_hint', lang)));
+    }
     this.appendExtraPricing(wrap, pricing);
+    wrap.append(co2Panel);
     return wrap;
   }
 
@@ -1309,49 +1385,34 @@ export class EnergyFlowCardEditor extends HTMLElement {
     );
   }
 
-  private checkbox(label: string, checked: boolean, onChange: (checked: boolean) => void): HTMLElement {
-    const box = html('input', { type: 'checkbox' });
-    box.checked = checked;
-    box.addEventListener('change', () => {
-      onChange(box.checked);
+  private checkbox(label: string, checked: boolean, onChange: (checked: boolean) => void, sub?: string): HTMLElement {
+    return this.switchRow(label, sub, checked, (value) => {
+      onChange(value);
       this.commit();
       this.render();
     });
-    return html('label', { class: 'check' }, box, label);
   }
 
   // ----- Display tab ----------------------------------------------------------------------------
 
   private renderDisplay(): HTMLElement {
     const lang = this.uiLang;
-    const layoutSelect = html('select');
-    for (const [value, key] of [
-      ['flow', 'ed_layout_flow'],
-      ['circle', 'ed_layout_circle'],
-      ['straight', 'ed_layout_straight'],
+    const current = this.config.layout?.mode === 'circle' ? 'circle' : this.config.layout?.mode === 'straight' ? 'straight' : 'flow';
+    const layouts = html('div', { class: 'layout-tiles', role: 'group', 'aria-label': t('ed_layout', lang) });
+    for (const [value, icon, short, long] of [
+      ['flow', 'mdi:sitemap-outline', 'ed_layout_short_flow', 'ed_layout_flow'],
+      ['straight', 'mdi:view-agenda-outline', 'ed_layout_short_straight', 'ed_layout_straight'],
+      ['circle', 'mdi:chart-donut', 'ed_layout_short_circle', 'ed_layout_circle'],
     ] as const) {
-      const option = html('option', { value }, t(key, lang));
-      const current = this.config.layout?.mode === 'circle' ? 'circle' : this.config.layout?.mode === 'straight' ? 'straight' : 'flow';
-      if (current === value) option.selected = true;
-      layoutSelect.append(option);
+      const on = current === value;
+      const button = html('button', { type: 'button', class: `opt${on ? ' on' : ''}`, 'aria-pressed': String(on), title: t(long, lang) }, html('ha-icon', { icon }), html('span', {}, t(short, lang)));
+      button.addEventListener('click', () => {
+        this.config.layout = { ...(this.config.layout ?? {}), mode: value };
+        this.commit();
+        this.render();
+      });
+      layouts.append(button);
     }
-    layoutSelect.addEventListener('change', () => {
-      const layout = { ...(this.config.layout ?? {}) };
-      layout.mode = layoutSelect.value === 'circle' ? 'circle' : layoutSelect.value === 'straight' ? 'straight' : 'flow';
-      this.config.layout = layout;
-      this.commit();
-      this.render();
-    });
-
-    const historyBar = this.checkbox(t('ed_show_history_bar', lang), this.config.show_history_bar !== false, (checked) => {
-      if (checked) delete this.config.show_history_bar;
-      else this.config.show_history_bar = false;
-    });
-
-    const animation = this.checkbox(t('ed_animation', lang), this.config.animation !== false, (checked) => {
-      if (checked) delete this.config.animation;
-      else this.config.animation = false;
-    });
 
     const title = html('input', { type: 'text', autocomplete: 'off' });
     title.value = this.config.title ?? '';
@@ -1359,20 +1420,6 @@ export class EnergyFlowCardEditor extends HTMLElement {
       if (title.value.trim()) this.config.title = title.value.trim();
       else delete this.config.title;
       this.commit();
-      this.render();
-    });
-
-    const format = html('select');
-    for (const [value, label] of [['w', 'W'], ['kw', 'kW'], ['auto', t('ed_power_format_auto', lang)]] as const) {
-      const option = html('option', { value }, label);
-      if ((this.config.power_format ?? 'w') === value) option.selected = true;
-      format.append(option);
-    }
-    format.addEventListener('change', () => {
-      if (format.value === 'w') delete this.config.power_format;
-      else this.config.power_format = format.value as CardConfig['power_format'];
-      this.commit();
-      this.render();
     });
 
     const record = this.config as unknown as Record<string, unknown>;
@@ -1381,39 +1428,46 @@ export class EnergyFlowCardEditor extends HTMLElement {
     const maxPower = this.numberInput(this.config.max_power, (v) => this.setNumber(record, 'max_power', v), '100');
     maxPower.placeholder = '5000';
 
-    const wrap = html(
-      'div',
-      { class: 'stack' },
-      this.field(t('ed_title', lang), title),
-      this.field(t('ed_layout', lang), layoutSelect),
-      this.renderSize(),
-      this.field(t('ed_power_format', lang), format),
-      animation,
+    const sizeStatus = this.config.auto_size
+      ? t('ed_status_auto', lang)
+      : this.config.width || this.config.height ? `${this.config.width ?? '–'} × ${this.config.height ?? '–'}` : t('ed_size_auto', lang);
+    const sizePanel = this.headExtra(this.panel('size', t('ed_panel_size', lang), 'mdi:arrow-expand-all', this.renderSize()), html('span', { class: 'head-status' }, sizeStatus));
+
+    const animationPanel = this.headExtra(
+      this.panel('animation', t('ed_panel_animation', lang), 'mdi:play-circle-outline',
+        html('p', { class: 'hint' }, t('ed_animation', lang)),
+        html('div', { class: 'row' }, this.field(t('ed_animation_speed', lang), speed), this.field(t('ed_max_power', lang), maxPower))),
+      this.switchInput(this.config.animation !== false, t('ed_panel_animation', lang), (checked) => {
+        if (checked) delete this.config.animation;
+        else this.config.animation = false;
+        this.commit();
+      }),
+    );
+
+    const format = this.segmented([['w', 'W'], ['kw', 'kW'], ['auto', t('ed_power_format_auto', lang)]] as const, (this.config.power_format ?? 'w') as 'w' | 'kw' | 'auto', (value) => {
+      if (value === 'w') delete this.config.power_format;
+      else this.config.power_format = value;
+      this.commit();
+      this.render();
+    }, t('ed_power_format', lang));
+    const viewPanel = this.panel('view', t('ed_panel_view', lang), 'mdi:eye-outline',
+      html('div', { class: 'srow' }, html('span', { class: 'srow-text' }, t('ed_power_format', lang)), format),
       this.checkbox(t('ed_focus_hierarchy', lang), this.config.focus_hierarchy === true, (checked) => {
         if (checked) this.config.focus_hierarchy = true;
         else delete this.config.focus_hierarchy;
       }),
-      html('div', { class: 'row' }, this.field(t('ed_animation_speed', lang), speed), this.field(t('ed_max_power', lang), maxPower)),
-      historyBar,
-      this.renderColors(),
+      this.checkbox(t('ed_show_history_bar', lang), this.config.show_history_bar !== false, (checked) => {
+        if (checked) delete this.config.show_history_bar;
+        else this.config.show_history_bar = false;
+      }),
     );
 
+    const wrap = html('div', { class: 'stack' }, this.field(t('ed_title', lang), title), layouts, sizePanel, animationPanel, viewPanel, this.renderColors());
+
+    // Home Assistant shows the live preview next to (or below) the editor; only problems are reported here.
     const resolved = this.resolve();
-    if (typeof resolved === 'string') {
-      wrap.append(this.errorBox(resolved));
-    } else if (resolved.nodes.length <= 1 && !resolved.demo) {
-      wrap.append(html('p', { class: 'hint' }, t('ed_add_first', lang)));
-    } else {
-      const card = document.createElement('energy-flow-card-pro') as HTMLElement & { hass?: Hass; setConfig(c: unknown): void };
-      try {
-        card.setConfig(emittableConfig(this.config, this.draftGroups));
-        if (this._hass) card.hass = this._hass;
-        this.preview = card;
-        wrap.append(html('p', { class: 'hint' }, t('ed_preview_hint', lang)), card);
-      } catch (err) {
-        wrap.append(this.errorBox(err instanceof Error ? err.message : String(err)));
-      }
-    }
+    if (typeof resolved === 'string') wrap.append(this.errorBox(resolved));
+    else if (resolved.nodes.length <= 1 && !resolved.demo) wrap.append(html('p', { class: 'hint' }, t('ed_add_first', lang)));
     return wrap;
   }
 
@@ -1472,10 +1526,8 @@ export class EnergyFlowCardEditor extends HTMLElement {
       });
       return this.field(t(key === 'width' ? 'ed_width' : 'ed_height', lang), el);
     };
-    const auto = html('input', { type: 'checkbox' });
-    auto.checked = this.config.auto_size === true;
-    auto.addEventListener('change', () => {
-      if (auto.checked) this.config.auto_size = true;
+    const auto = this.switchRow(t('ed_auto_size', lang), undefined, this.config.auto_size === true, (checked) => {
+      if (checked) this.config.auto_size = true;
       else delete this.config.auto_size;
       this.commit();
       this.render();
@@ -1483,7 +1535,7 @@ export class EnergyFlowCardEditor extends HTMLElement {
     return html(
       'div',
       { class: 'stack' },
-      html('label', { class: 'check' }, auto, t('ed_auto_size', lang)),
+      auto,
       html('div', { class: 'row' }, input('width'), input('height')),
       error,
     );

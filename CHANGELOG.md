@@ -3,6 +3,9 @@
 ## [Unreleased]
 
 ### Changed
+- Editor: "Home" is the first source card with its devices as chips; new connections start with "+ add source" and then "+ target" instead of a From/To form.
+- Editor: prices tab with a mode switch, two price tiles (with a "in header" switch each), currency and a collapsed CO2 sensor; display tab with layout tiles and panels for size, animation, display and colors, using switches instead of checkboxes.
+- Editor: the built-in preview at the bottom of the display tab is gone, Home Assistant's own preview is used; problems with the configuration are still reported.
 - Editor: connections are grouped by source device (one card per source with its targets as removable chips and a "+ target" chip); groups show their members as chips with a Total/Individual switch and a "+ device" chip instead of a long checkbox list.
 - Editor: the device list is grouped into cards per category (icon, count and total power in the header); each device line shows an icon, its name, the power entity, the live value with a small bar and a chevron. "Add device" moved below the list.
 - Editor: the hint that the home node is added automatically is only shown while the device list is empty; afterwards an info button next to the search field toggles it.

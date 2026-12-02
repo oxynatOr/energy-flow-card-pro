@@ -37,6 +37,14 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-12-02: editor-tabs Verbindingen, Prijzen en Weergave vernieuwd
+
+- **Branch:** `feat/editor-ha-style`, niet gepusht, geen PR. **Versie:** 1.1.0 (niet verhoogd).
+- **Gewijzigde bestanden:** `src/editor/EnergyFlowCardEditor.ts`, `src/i18n/{en,nl,de}.ts`, `CHANGELOG.md`, `PROJECT_STATUS.md`.
+- **Doel:** Home als eerste bronkaart met chips; nieuwe verbinding via "+ bron" en "+ doel" (geen Van/Naar-formulier). Prijzen met modusschakelaar, twee tegels met schakelaar "in koptekst", valuta en ingeklapte CO2-sensor. Weergave met lay-outtegels en panelen (Grootte, Animatie, Weergave, Kleuren), schakelaars in plaats van checkboxen. De eigen voorbeeldkaart onderaan is verwijderd: Home Assistant toont zelf een voorbeeld; configuratiefouten worden nog steeds gemeld. YAML-formaat ongewijzigd.
+- **Tests:** `npm run check` in Docker: 238 geslaagd / 0 mislukt. Bediening (bron/doel toevoegen, Home-chips, prijsschakelaar, modus, lay-out, animatie) gecontroleerd in headless Chromium met vervangende icoon en entity-picker; nog niet in een echte Home Assistant.
+- **Vervolgstap:** gebruiker test in Home Assistant; controleren of de voorbeeldkaart van Home Assistant ook in smalle vensters onder de editor verschijnt.
+
 ### 2026-12-02: verbindingen en groepen in de editor als kaarten met chips
 
 - **Branch:** `feat/editor-ha-style`, niet gepusht, geen PR. **Versie:** 1.1.0 (niet verhoogd).
