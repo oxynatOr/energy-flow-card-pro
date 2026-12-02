@@ -37,6 +37,15 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-12-02: `feat/history-bar` (lokaal, niet gepusht): nieuwe geschiedenisbalk
+
+- **Branch:** `feat/history-bar` (vanaf `custom`). Geen PR, niet gepusht. **Versie:** 1.1.0 (niet verhoogd).
+- **Gewijzigde bestanden:** `src/helpers/historyBar.ts` (nieuw), `tests/historyBar.test.ts` (nieuw), `src/config/CardConfig.ts`, `src/card/EnergyFlowCard.ts`, `src/card/styles.ts`, `src/editor/EnergyFlowCardEditor.ts`, `src/i18n/{en,nl,de}.ts`, `CHANGELOG.md`, `PROJECT_STATUS.md`.
+- **Doel:** vaste hoogte (geen sprong tijdens laden), vlakgrafiek met gebeurtenissen, datum/tijd-kiezer, afspeelknop met snelheid, serie-keuze; nieuwe optie `history_bar` (`series`, `events`, `seconds_per_hour`), `show_history_bar` blijft werken. Editor: paneel "Verlaufsleiste".
+- **Beperkingen:** geschiedenis is 24 uur met 15-minutenstappen (afspelen springt per bucket); batterij-gebeurtenissen vragen `soc_entity`; "hoge last" vraagt `home_warning_power`; sensor-uitval als gebeurtenis is niet gebouwd; `dist/` niet opnieuw gebouwd.
+- **Tests:** `npm run check` in Docker: 247 tests geslaagd, 0 mislukt. Chromium-controle met demomodus: gelijke hoogte voor/na data (127 px), 11 gebeurtenissen, afspelen, snelheid, kiezer, sprong naar gebeurtenis, Live. Niet getest in echt Home Assistant.
+- **Vervolgstap:** gebruiker test in HA; daarna beslissen over push.
+
 ### 2026-12-02: `feat/editor-ha-style` gepusht en branch `custom` aangemaakt
 
 - **Branches:** `feat/editor-ha-style` naar `oxynatOr/energy-flow-card-pro` gepusht, op verzoek van de gebruiker. `custom` is lokaal aangemaakt vanaf deze branch (eigen versie; `main` blijft een kopie van upstream). Geen PR. **Versie:** 1.1.0 (niet verhoogd).

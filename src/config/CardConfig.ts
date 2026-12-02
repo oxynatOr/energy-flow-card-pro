@@ -1,4 +1,5 @@
 import { createConnection, defaultConnections } from '../models/Connection';
+import { clampSecondsPerHour, DEFAULT_SECONDS_PER_HOUR, EVENT_KINDS, isEventKind, type HistoryBarConfig } from '../helpers/historyBar';
 import type { Connection, ConnectionConfig } from '../models/Connection';
 import { createNode, generateId } from '../models/Node';
 import type { EnergyNode, NodeConfig } from '../models/Node';
@@ -108,6 +109,8 @@ export interface CardConfig {
   animation?: boolean;
   /** Show the main 24-hour replay/history bar. Defaults to true. */
   show_history_bar?: boolean;
+  /** Options of the history bar: what the area shows, which events are marked and the playback speed. */
+  history_bar?: { series?: string; events?: string[]; seconds_per_hour?: number };
   /** Show the import price in the card header. Defaults to true. */
   show_import_price?: boolean;
   /** Show the export price in the card header. Defaults to true. */
@@ -151,6 +154,7 @@ export interface ResolvedConfig {
   demo: boolean;
   animation: boolean;
   showHistoryBar: boolean;
+  historyBar: HistoryBarConfig;
   showImportPrice: boolean;
   showExportPrice: boolean;
   powerFormat: PowerFormat;
@@ -199,6 +203,15 @@ function demoNodes(language: string | undefined): NodeConfig[] {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Reads `history_bar`; unknown event names are ignored so a typo does not stop the card. */
+function parseHistoryBar(raw: unknown): HistoryBarConfig {
+  const value = isRecord(raw) ? raw : {};
+  const series = typeof value.series === 'string' && value.series.trim() ? value.series.trim() : 'home';
+  const events = Array.isArray(value.events) ? [...new Set(value.events.filter(isEventKind))] : [...EVENT_KINDS];
+  const secondsPerHour = clampSecondsPerHour(positiveNumber(value.seconds_per_hour, DEFAULT_SECONDS_PER_HOUR, 'history_bar.seconds_per_hour'));
+  return { series, events, secondsPerHour };
 }
 
 function positiveNumber(value: unknown, fallback: number, key: string): number {
@@ -278,6 +291,7 @@ function parseConfig(raw: unknown, language: string | undefined): ResolvedConfig
     demo,
     animation: raw.animation !== false,
     showHistoryBar: raw.show_history_bar !== false,
+    historyBar: parseHistoryBar(raw.history_bar),
     showImportPrice: raw.show_import_price !== false,
     showExportPrice: raw.show_export_price !== false,
     powerFormat,

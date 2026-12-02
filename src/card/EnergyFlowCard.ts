@@ -13,6 +13,7 @@ import {
 } from '../helpers/flowHelper';
 import { HistoryPoint, bucketize, fetchHistoryBatch } from '../helpers/historyHelper';
 import { nearestHistoryPoint, replayRange } from '../helpers/replayHelper';
+import { advanceReplay, areaShape, clampToRange, detectEvents, fromLocalInputValue, PLAY_SPEEDS, SERIES_SHORTCUTS, sumSeries, toLocalInputValue, type BarEvent } from '../helpers/historyBar';
 import { buildMobileFocusGraph, countFocusableDescendants, isExpandable } from '../helpers/mobileFocusHelper';
 import { documentLanguage, hassLanguage, t } from '../helpers/i18n';
 import { deriveL1History, deriveL1Power } from '../helpers/phaseHelper';
@@ -27,7 +28,7 @@ import { EnergyNode, advancedFieldsFor, fieldLabelKey } from '../models/Node';
 import { ConnectionElement, FlowContext, createConnectionElement, nearestRowGaps, stackConnections } from '../renderer/ConnectionRenderer';
 import { NodeElement, NodeView, createNodeElement, describeNode, formatDuration } from '../renderer/NodeRenderer';
 import { HistoryState, Popup, PopupModel, PopupRow, type PriceForecastModel } from '../renderer/PopupRenderer';
-import { html, svg } from '../renderer/dom';
+import { html, setText, svg } from '../renderer/dom';
 import type { Hass } from '../types/hass';
 import { EntityStatus } from '../types/EntityStatus';
 import { styles } from './styles';
@@ -74,6 +75,15 @@ export class EnergyFlowCard extends HTMLElement {
   private replayActive = false;
   private replayTimestamp?: number;
   private replayControls?: HTMLElement;
+  /** Series chosen with the chip on the bar; undefined = the one from the configuration. */
+  private barSeries?: string;
+  private playSeconds?: number;
+  private playTimer?: number;
+  private playLast = 0;
+  private pickerOpen = false;
+  private barKey = '';
+  /** State of charge history of the batteries, for the "battery full / empty" events. */
+  private socHistory = new Map<string, HistoryPoint[]>();
   private demoStart = 0;
   private reducedMotion = false;
   private compactMobile = false;
@@ -108,9 +118,15 @@ export class EnergyFlowCard extends HTMLElement {
     this.energyStatsPeriod = 'today';
     this.energyStats.clear();
     this.energyStatsInFlight.clear();
+    this.stopPlay();
     this.replayActive = false;
     this.replayTimestamp = undefined;
     this.replayControls = undefined;
+    this.barSeries = undefined;
+    this.playSeconds = undefined;
+    this.pickerOpen = false;
+    this.barKey = '';
+    this.socHistory.clear();
     this.mobileFocusId = undefined;
     this.buildStructure();
     this.syncTimer();
@@ -191,6 +207,7 @@ export class EnergyFlowCard extends HTMLElement {
   }
 
   disconnectedCallback(): void {
+    this.stopPlay();
     this.motionQuery?.removeEventListener('change', this.onMotionChange);
     this.resizeObserver?.disconnect();
     this.resizeObserver = undefined;
@@ -418,25 +435,53 @@ export class EnergyFlowCard extends HTMLElement {
     );
   }
 
+  // ----- History bar: area, events, playback and a date and time picker ------------------------------
+
   private buildReplayControls(): HTMLElement {
-    const label = html('span', { class: 'replay-label' }, t('replay', this.language));
-    const time = html('strong', { class: 'replay-time', 'data-replay-time': '', hidden: '' }, '');
+    const lang = this.language;
+    const button = (name: string, icon: string, label: string) =>
+      html('button', { class: 'rp-btn', type: 'button', 'data-rp': name, 'aria-label': label, title: label }, html('ha-icon', { icon }));
+    const play = button('play', 'mdi:play', t('replay_play', lang));
+    const back = button('back', 'mdi:chevron-left', t('replay_back', lang));
+    const forward = button('forward', 'mdi:chevron-right', t('replay_forward', lang));
+    const calendar = button('calendar', 'mdi:calendar-clock', t('replay_pick', lang));
+    const time = html('span', { class: 'rp-time', 'data-rp': 'time' });
+    const speed = html('button', { class: 'rp-chip', type: 'button', 'data-rp': 'speed', title: t('replay_speed', lang) });
+    const live = html('button', { class: 'rp-live', type: 'button', 'data-rp': 'live' }, t('replay_live', lang));
+    const top = html('div', { class: 'rp-top' }, play, back, time, speed, forward, calendar, live);
+
+    const series = html('select', { class: 'rp-series', 'data-rp': 'series', 'aria-label': t('replay_series', lang) });
+    const area = svg('svg', { class: 'rp-area', viewBox: '0 0 100 100', preserveAspectRatio: 'none', 'aria-hidden': 'true' });
+    const dots = html('div', { class: 'rp-dots' });
+    const cursor = html('div', { class: 'rp-cursor', 'data-rp': 'cursor' });
+    const empty = html('span', { class: 'rp-empty', 'data-rp': 'empty' });
     const slider = html('input', {
-      class: 'replay-slider', type: 'range', min: '0', max: '1000', value: '1000', step: '1', disabled: '', 'data-replay-slider': '',
-      'aria-label': t('replay_title', this.language),
+      class: 'rp-slider', type: 'range', min: '0', max: '1000', value: '1000', step: '1', disabled: '', 'data-replay-slider': '',
+      'aria-label': t('replay_title', lang),
     }) as HTMLInputElement;
-    const live = html('button', { class: 'replay-live', type: 'button', 'data-replay-live': '', hidden: '' }, t('replay_live', this.language));
-    const status = html('span', { class: 'replay-status', 'data-replay-status': '' }, '');
-    const row = html('div', { class: 'replay-row' }, label, time, slider, live);
-    const controls = html('div', { class: 'replay-controls' }, row, status);
+    const track = html('div', { class: 'rp-track' }, area, dots, cursor, empty, series, slider);
+    const axis = html('div', { class: 'rp-axis', 'data-rp': 'axis' });
+    const legend = html('div', { class: 'rp-legend', 'data-rp': 'legend' });
+    const picker = html('div', { class: 'rp-pop', 'data-rp': 'picker', hidden: '' });
+    const controls = html('div', { class: 'replay-controls' }, top, track, axis, legend, picker);
+
+    play.addEventListener('click', () => this.togglePlay());
+    back.addEventListener('click', () => this.stepReplay(-3_600_000));
+    forward.addEventListener('click', () => this.stepReplay(3_600_000));
     live.addEventListener('click', () => this.exitReplay());
-    slider.addEventListener('input', () => this.onReplaySlider(Number(slider.value)));
+    speed.addEventListener('click', () => this.cycleSpeed());
+    calendar.addEventListener('click', () => { this.pickerOpen = !this.pickerOpen; this.updateReplayControls(); });
+    series.addEventListener('change', () => { this.barSeries = series.value; this.barKey = ''; this.updateReplayControls(); });
+    slider.addEventListener('input', () => { this.stopPlay(); this.onReplaySlider(Number(slider.value)); });
+    this.barKey = '';
     this.updateReplayControls(controls);
     return controls;
   }
 
   private exitReplay(): void {
-    if (!this.replayActive) return;
+    this.stopPlay();
+    this.pickerOpen = false;
+    if (!this.replayActive) { this.updateReplayControls(); return; }
     this.replayActive = false;
     this.replayTimestamp = undefined;
     this.updateReplayControls();
@@ -457,41 +502,286 @@ export class EnergyFlowCard extends HTMLElement {
     return replayRange(this.readyReplaySeries());
   }
 
-
   private onReplaySlider(value: number): void {
     const range = this.replayWindow();
     if (!range) return;
+    this.setReplayTime(range.start + (range.end - range.start) * Math.max(0, Math.min(1000, value)) / 1000);
+  }
+
+  /** Jumps to a moment in the history (the whole card then shows that moment). */
+  private setReplayTime(timestamp: number): void {
+    const range = this.replayWindow();
+    if (!range) return;
     this.replayActive = true;
-    this.replayTimestamp = range.start + (range.end - range.start) * Math.max(0, Math.min(1000, value)) / 1000;
+    this.replayTimestamp = clampToRange(timestamp, range);
     this.updateReplayControls();
     this.update();
   }
 
-  private updateReplayControls(root: HTMLElement | undefined = this.replayControls): void {
-    if (!root) return;
-    const live = root.querySelector('[data-replay-live]') as HTMLButtonElement | null;
-    const slider = root.querySelector('[data-replay-slider]') as HTMLInputElement | null;
-    const time = root.querySelector('[data-replay-time]') as HTMLElement | null;
-    const status = root.querySelector('[data-replay-status]') as HTMLElement | null;
+  private stepReplay(deltaMs: number): void {
     const range = this.replayWindow();
+    if (!range) return;
+    this.stopPlay();
+    const from = this.replayActive && this.replayTimestamp !== undefined ? this.replayTimestamp : range.end;
+    if (from + deltaMs >= range.end) this.exitReplay();
+    else this.setReplayTime(from + deltaMs);
+  }
+
+  private currentPlaySeconds(): number {
+    return this.playSeconds ?? this.config?.historyBar.secondsPerHour ?? 5;
+  }
+
+  private cycleSpeed(): void {
+    const options = [...new Set([...PLAY_SPEEDS, this.config?.historyBar.secondsPerHour ?? 5])].sort((a, b) => a - b);
+    const index = options.indexOf(this.currentPlaySeconds());
+    this.playSeconds = options[(index + 1) % options.length];
+    this.updateReplayControls();
+  }
+
+  private togglePlay(): void {
+    if (this.playTimer !== undefined) {
+      this.stopPlay();
+      return;
+    }
+    const range = this.replayWindow();
+    if (!range) return;
+    if (!this.replayActive || this.replayTimestamp === undefined || this.replayTimestamp >= range.end - 1000) this.replayTimestamp = range.start;
+    this.replayActive = true;
+    this.pickerOpen = false;
+    this.playLast = performance.now();
+    this.playTimer = window.setInterval(() => this.tickPlay(), 200);
+    this.updateReplayControls();
+    this.update();
+  }
+
+  private tickPlay(): void {
+    const range = this.replayWindow();
+    // Nobody sees it when the tab is in the background or the card is gone: stop instead of running on.
+    if (document.hidden || !this.isConnected || !range || this.replayTimestamp === undefined) {
+      this.stopPlay();
+      return;
+    }
+    const now = performance.now();
+    const next = advanceReplay(this.replayTimestamp, now - this.playLast, this.currentPlaySeconds(), range.end);
+    this.playLast = now;
+    if (next.finished) {
+      this.exitReplay();
+      return;
+    }
+    this.replayTimestamp = next.t;
+    this.updateReplayControls();
+    this.update();
+  }
+
+  private stopPlay(): void {
+    if (this.playTimer === undefined) return;
+    window.clearInterval(this.playTimer);
+    this.playTimer = undefined;
+    this.updateReplayControls();
+  }
+
+  private formatBarTime(ms: number, withSeconds = false): string {
+    return new Date(ms).toLocaleString(this.language || undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit', ...(withSeconds ? { second: '2-digit' } : {}) });
+  }
+
+  private readyPoints(node: EnergyNode | undefined): HistoryPoint[] {
+    const state = node ? this.history.get(node.id)?.state : undefined;
+    return state?.kind === 'ready' ? state.points : [];
+  }
+
+  /** Points for the area behind the slider: a shortcut (home, grid, solar, battery) or one device. */
+  private barPoints(cfg: ResolvedConfig, id: string): HistoryPoint[] {
+    const nodes = cfg.nodes;
+    switch (id) {
+      case 'home': return this.readyPoints(nodes.find((n) => n.role === 'home'));
+      case 'grid': return this.readyPoints(nodes.find((n) => n.type === 'grid'));
+      case 'battery': return this.readyPoints(nodes.find((n) => n.type === 'battery'));
+      case 'solar': return sumSeries(nodes.filter((n) => n.type === 'solar').map((n) => this.readyPoints(n)));
+      default: return this.readyPoints(nodes.find((n) => n.id === id) ?? this.displayNodes.find((n) => n.id === id));
+    }
+  }
+
+  private barEvents(cfg: ResolvedConfig): BarEvent[] {
+    if (!cfg.historyBar.events.length) return [];
+    const battery = cfg.nodes.find((n) => n.type === 'battery');
+    return detectEvents({
+      solar: this.barPoints(cfg, 'solar'),
+      grid: this.barPoints(cfg, 'grid'),
+      home: this.barPoints(cfg, 'home'),
+      soc: battery ? this.socHistory.get(battery.id) : undefined,
+      loadLimit: cfg.homeWarningPower,
+    }, cfg.historyBar.events);
+  }
+
+  private eventLabel(event: BarEvent, cfg: ResolvedConfig): string {
+    const lang = this.language;
+    switch (event.kind) {
+      case 'solar_peak': return t('ev_solar_peak', lang, { value: formatPower(event.value ?? 0, cfg.powerFormat === 'kw' ? 'kw' : 'auto', lang) });
+      case 'battery': return t(event.variant === 'empty' ? 'ev_battery_empty' : 'ev_battery_full', lang);
+      case 'grid_flip': return t(event.variant === 'export' ? 'ev_grid_export' : 'ev_grid_import', lang);
+      default: return t('ev_load_high', lang);
+    }
+  }
+
+  private updateReplayControls(root: HTMLElement | undefined = this.replayControls): void {
+    const cfg = this.config;
+    if (!root || !cfg) return;
+    const lang = this.language;
+    const part = (name: string) => root.querySelector(`[data-rp="${name}"]`) as HTMLElement | null;
+    const slider = root.querySelector('[data-replay-slider]') as HTMLInputElement | null;
+    const range = this.replayWindow();
+    const playing = this.playTimer !== undefined;
+    const seriesId = this.barSeries ?? cfg.historyBar.series;
+    let points = range ? this.barPoints(cfg, seriesId) : [];
+    if (range && points.length < 2) points = this.barPoints(cfg, 'home');
+
     if (slider) {
       slider.disabled = !range;
       if (range && this.replayTimestamp !== undefined) {
         slider.value = String(Math.round(((this.replayTimestamp - range.start) / (range.end - range.start)) * 1000));
       } else if (!this.replayActive) slider.value = '1000';
     }
-    if (time) {
-      time.hidden = !this.replayActive || this.replayTimestamp === undefined;
-      time.textContent = this.replayActive && this.replayTimestamp !== undefined
-        ? new Date(this.replayTimestamp).toLocaleString(this.language || undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' })
-        : '';
+
+    // Controls: icons, speed chip, time and value.
+    const buttons = ['play', 'back', 'forward', 'calendar', 'speed'].map(part);
+    for (const el of buttons) if (el) (el as HTMLButtonElement).disabled = !range;
+    const playIcon = part('play')?.querySelector('ha-icon');
+    if (playIcon) playIcon.setAttribute('icon', playing ? 'mdi:pause' : 'mdi:play');
+    const playButton = part('play');
+    if (playButton) {
+      const label = t(playing ? 'replay_pause' : 'replay_play', lang);
+      playButton.setAttribute('aria-label', label);
+      playButton.title = label;
     }
-    if (live) live.hidden = !this.replayActive;
-    if (status) {
-      status.hidden = !!range;
-      status.textContent = range ? '' : t('replay_no_history', this.language);
+    const speedChip = part('speed');
+    if (speedChip) setText(speedChip, `${this.currentPlaySeconds()} s/h`);
+    const timeEl = part('time');
+    if (timeEl) {
+      const at = this.replayActive && this.replayTimestamp !== undefined ? this.replayTimestamp : undefined;
+      const value = range && points.length ? nearestHistoryPoint(points, at ?? range.end)?.v : undefined;
+      const label = at !== undefined ? this.formatBarTime(at) : t('replay_now', lang);
+      setText(timeEl, value !== undefined ? `${label} · ${formatPower(value, cfg.powerFormat === 'kw' ? 'kw' : 'auto', lang)}` : range ? label : '');
     }
+    const live = part('live') as HTMLButtonElement | null;
+    if (live) {
+      live.disabled = !this.replayActive;
+      live.classList.toggle('on', !this.replayActive);
+    }
+
+    // Track: area, events, axis and legend are only rebuilt when something they show has changed.
+    const empty = part('empty');
+    if (empty) {
+      setText(empty, range ? '' : this.historyBundleFetchedAt ? t('replay_no_history', lang) : t('replay_loading', lang));
+    }
+    const events = range ? this.barEvents(cfg) : [];
+    const key = `${seriesId}|${this.historyBundleFetchedAt}|${range?.start}|${range?.end}|${points.length}|${events.map((e) => e.t + e.kind).join(',')}`;
+    if (key !== this.barKey) {
+      this.barKey = key;
+      this.drawBar(root, cfg, range, points, events, seriesId);
+    }
+    const cursor = part('cursor');
+    if (cursor) {
+      const fraction = range ? (this.replayActive && this.replayTimestamp !== undefined ? (this.replayTimestamp - range.start) / (range.end - range.start) : 1) : 1;
+      cursor.style.left = `${Math.max(0, Math.min(1, fraction)) * 100}%`;
+      cursor.hidden = !range;
+    }
+    this.renderPicker(root, range, events);
     root.classList.toggle('active', this.replayActive);
+    root.classList.toggle('no-data', !range);
+  }
+
+  private drawBar(root: HTMLElement, cfg: ResolvedConfig, range: { start: number; end: number } | undefined, points: HistoryPoint[], events: BarEvent[], seriesId: string): void {
+    const lang = this.language;
+    const area = root.querySelector('.rp-area') as SVGElement;
+    const dots = root.querySelector('.rp-dots') as HTMLElement;
+    const axis = root.querySelector('[data-rp="axis"]') as HTMLElement;
+    const legend = root.querySelector('[data-rp="legend"]') as HTMLElement;
+    const select = root.querySelector('[data-rp="series"]') as HTMLSelectElement;
+    area.replaceChildren();
+    dots.replaceChildren();
+    axis.replaceChildren();
+    legend.replaceChildren();
+
+    // Series chip: the four shortcuts that have data, then every single device.
+    const options: [string, string][] = [];
+    for (const id of SERIES_SHORTCUTS) if (this.barPoints(cfg, id).length > 1) options.push([id, t(`replay_series_${id}`, lang)]);
+    const shortcutNodes = new Set([cfg.nodes.find((n) => n.type === 'grid'), cfg.nodes.find((n) => n.type === 'battery')]);
+    for (const node of cfg.nodes) if (node.role !== 'home' && !shortcutNodes.has(node) && this.readyPoints(node).length > 1) options.push([node.id, node.name ?? node.id]);
+    select.replaceChildren(...options.map(([value, label]) => html('option', { value }, label)));
+    select.value = options.some(([value]) => value === seriesId) ? seriesId : 'home';
+    select.hidden = options.length < 2;
+    if (!range) return;
+
+    const shape = areaShape(points, range.start, range.end);
+    if (shape) {
+      area.append(svg('path', { class: 'rp-fill', d: shape.fill }), svg('path', { class: 'rp-line', d: shape.line, 'vector-effect': 'non-scaling-stroke' }));
+      if (shape.zeroY !== undefined) area.append(svg('path', { class: 'rp-zero', d: `M0 ${shape.zeroY} L100 ${shape.zeroY}`, 'vector-effect': 'non-scaling-stroke' }));
+    }
+    for (const event of events) {
+      const left = ((event.t - range.start) / (range.end - range.start)) * 100;
+      const value = nearestHistoryPoint(points, event.t)?.v;
+      const top = shape && value !== undefined ? shape.y(value) : 50;
+      const label = `${this.eventLabel(event, cfg)} · ${this.formatBarTime(event.t)}`;
+      const dot = html('button', {
+        class: `rp-ev rp-ev-${event.kind}`, type: 'button', title: label, 'aria-label': label,
+        style: `left:${left.toFixed(2)}%;top:${Math.max(6, Math.min(94, top)).toFixed(1)}%`,
+      });
+      dot.addEventListener('click', () => { this.stopPlay(); this.setReplayTime(event.t); });
+      dots.append(dot);
+    }
+    for (const fraction of [0, 0.5, 1]) axis.append(html('span', {}, this.formatBarTime(range.start + (range.end - range.start) * fraction)));
+    const seen = new Set<string>();
+    for (const event of events) {
+      const id = `${event.kind}:${event.variant ?? ''}`;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      legend.append(html('span', { class: 'rp-key' }, html('i', { class: `rp-ev-${event.kind}` }), this.eventLabel(event, cfg)));
+    }
+  }
+
+  /** The date and time window; built when it opens so that its limits are the current ones. */
+  private renderPicker(root: HTMLElement, range: { start: number; end: number } | undefined, events: BarEvent[]): void {
+    const picker = root.querySelector('[data-rp="picker"]') as HTMLElement | null;
+    if (!picker) return;
+    const open = this.pickerOpen && !!range;
+    picker.hidden = !open;
+    if (!open || !range || picker.childElementCount) return;
+    const lang = this.language;
+    const input = html('input', { type: 'datetime-local', class: 'rp-input', min: toLocalInputValue(range.start), max: toLocalInputValue(range.end), 'aria-label': t('replay_pick', lang) }) as HTMLInputElement;
+    input.value = toLocalInputValue(this.replayActive && this.replayTimestamp !== undefined ? this.replayTimestamp : range.end);
+    const chip = (label: string, at: number | undefined) => {
+      if (at === undefined || at < range.start || at > range.end) return undefined;
+      const el = html('button', { class: 'rp-chip', type: 'button' }, label);
+      el.addEventListener('click', () => { input.value = toLocalInputValue(at); });
+      return el;
+    };
+    const yesterday = new Date(range.end);
+    yesterday.setDate(yesterday.getDate() - 1);
+    yesterday.setHours(18, 0, 0, 0);
+    const peak = events.find((e) => e.kind === 'solar_peak');
+    const chips = html('div', { class: 'rp-chips' },
+      ...[
+        chip(t('replay_ago_1h', lang), range.end - 3_600_000),
+        chip(t('replay_ago_6h', lang), range.end - 6 * 3_600_000),
+        chip(t('replay_yesterday', lang), yesterday.getTime()),
+        peak ? chip(this.eventLabel(peak, this.config!), peak.t) : undefined,
+      ].filter((el): el is HTMLButtonElement => !!el));
+    const close = () => { this.pickerOpen = false; picker.replaceChildren(); this.updateReplayControls(); };
+    const cancel = html('button', { class: 'rp-chip', type: 'button' }, t('replay_cancel', lang));
+    const show = html('button', { class: 'rp-live on', type: 'button' }, t('replay_show', lang));
+    cancel.addEventListener('click', close);
+    show.addEventListener('click', () => {
+      const at = fromLocalInputValue(input.value);
+      this.stopPlay();
+      close();
+      if (at !== undefined) this.setReplayTime(at);
+    });
+    input.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') close(); });
+    picker.append(
+      input, chips,
+      html('div', { class: 'rp-hint' }, t('replay_range', lang, { time: this.formatBarTime(range.start) })),
+      html('div', { class: 'rp-actions' }, cancel, show),
+    );
   }
 
   private computeReplay(): Computed | undefined {
@@ -1115,6 +1405,7 @@ export class EnergyFlowCard extends HTMLElement {
         c.phase_l1_power_entity,
         c.phase_l2_power_entity,
         c.phase_l3_power_entity,
+        c.soc_entity,
       ]) {
         if (typeof id === 'string' && id) ids.add(id);
       }
@@ -1184,6 +1475,14 @@ export class EnergyFlowCard extends HTMLElement {
           const watts = readings.get(node.id)?.watts;
           if (typeof watts === 'number') perNode.get(node.id)?.push({ t: time, v: watts });
         }
+      }
+
+      this.socHistory.clear();
+      for (const node of cfg.nodes) {
+        const socId = node.config.soc_entity;
+        if (node.type !== 'battery' || !socId) continue;
+        const socPoints = bucketize(raw.get(socId) ?? [], start, end, HISTORY_BUCKETS);
+        if (socPoints.length >= 2) this.socHistory.set(node.id, socPoints);
       }
 
       const fetchedAt = Date.now();

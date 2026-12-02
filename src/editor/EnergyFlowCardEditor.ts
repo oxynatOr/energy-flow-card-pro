@@ -62,6 +62,7 @@ const editorStyles = `
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 999px; cursor: pointer; border: 1px solid var(--divider-color, #ccc); background: transparent; color: var(--primary-text-color); }
 .chip.selected { background: var(--primary-color, #03a9f4); border-color: transparent; color: var(--text-primary-color, #fff); }
+.chip-select { font: inherit; font-size: 13px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--divider-color, #ccc); background: transparent; color: var(--primary-text-color); max-width: 100%; }
 details.category { border: 1px solid var(--divider-color, #e0e0e0); border-radius: var(--ha-card-border-radius, 12px); overflow: hidden; }
 details.category > summary { display: flex; align-items: center; gap: 10px; padding: 8px 12px; font-size: 14px; list-style: none; cursor: pointer; background: color-mix(in srgb, var(--secondary-text-color, #727272) 8%, transparent); }
 details.category > summary::-webkit-details-marker { display: none; }
@@ -1456,19 +1457,103 @@ export class EnergyFlowCardEditor extends HTMLElement {
         if (checked) this.config.focus_hierarchy = true;
         else delete this.config.focus_hierarchy;
       }),
-      this.checkbox(t('ed_show_history_bar', lang), this.config.show_history_bar !== false, (checked) => {
-        if (checked) delete this.config.show_history_bar;
-        else this.config.show_history_bar = false;
-      }),
     );
 
-    const wrap = html('div', { class: 'stack' }, this.field(t('ed_title', lang), title), layouts, sizePanel, animationPanel, viewPanel, this.renderColors());
+    const wrap = html('div', { class: 'stack' }, this.field(t('ed_title', lang), title), layouts, sizePanel, animationPanel, viewPanel, this.renderHistoryPanel(), this.renderColors());
 
     // Home Assistant shows the live preview next to (or below) the editor; only problems are reported here.
     const resolved = this.resolve();
     if (typeof resolved === 'string') wrap.append(this.errorBox(resolved));
     else if (resolved.nodes.length <= 1 && !resolved.demo) wrap.append(html('p', { class: 'hint' }, t('ed_add_first', lang)));
     return wrap;
+  }
+
+  /** Panel for the history bar: on/off in the head, what the graph shows, which events are marked, playback speed. */
+  private renderHistoryPanel(): HTMLElement {
+    const lang = this.uiLang;
+    const bar = (): NonNullable<typeof this.config.history_bar> => (this.config.history_bar ??= {});
+    const tidy = () => {
+      const b = this.config.history_bar;
+      if (b && b.series === undefined && b.events === undefined && b.seconds_per_hour === undefined) delete this.config.history_bar;
+      this.commit();
+    };
+    const shortcuts: [string, string][] = [
+      ['home', t('replay_series_home', lang)], ['grid', t('replay_series_grid', lang)],
+      ['solar', t('replay_series_solar', lang)], ['battery', t('replay_series_battery', lang)],
+    ];
+    const series = this.config.history_bar?.series ?? 'home';
+    const isShortcut = shortcuts.some(([id]) => id === series);
+    const seriesRow = html('div', { class: 'chips' });
+    for (const [id, label] of shortcuts) {
+      const on = series === id;
+      const chip = html('button', { type: 'button', class: `chip${on ? ' selected' : ''}`, 'aria-pressed': String(on) }, label);
+      chip.addEventListener('click', () => {
+        if (id === 'home') delete bar().series;
+        else bar().series = id;
+        tidy();
+        this.render();
+      });
+      seriesRow.append(chip);
+    }
+    const device = html('select', { class: 'chip-select', 'aria-label': t('ed_history_device', lang) }, html('option', { value: '' }, t('ed_history_device', lang)));
+    for (const node of this.nodes) if (node.id && node.id !== 'home') device.append(html('option', { value: node.id }, node.name ?? node.id));
+    device.value = isShortcut ? '' : series;
+    device.addEventListener('change', () => {
+      if (device.value) bar().series = device.value;
+      else delete bar().series;
+      tidy();
+      this.render();
+    });
+    seriesRow.append(device);
+
+    const kinds: [string, string][] = [
+      ['solar_peak', t('ed_ev_solar_peak', lang)], ['battery', t('ed_ev_battery', lang)],
+      ['grid_flip', t('ed_ev_grid_flip', lang)], ['load_high', t('ed_ev_load_high', lang)],
+    ];
+    const active = new Set(this.config.history_bar?.events ?? kinds.map(([k]) => k));
+    const eventRows = kinds.map(([kind, label]) => this.switchRow(label, undefined, active.has(kind), (checked) => {
+      if (checked) active.add(kind);
+      else active.delete(kind);
+      const ordered = kinds.map(([k]) => k).filter((k) => active.has(k));
+      if (ordered.length === kinds.length) delete bar().events;
+      else bar().events = ordered;
+      tidy();
+    }));
+
+    const current = this.config.history_bar?.seconds_per_hour ?? 5;
+    const speedRow = html('div', { class: 'chips' });
+    for (const value of [2, 5, 10, 20]) {
+      const on = current === value;
+      const chip = html('button', { type: 'button', class: `chip${on ? ' selected' : ''}`, 'aria-pressed': String(on) }, `${value} s`);
+      chip.addEventListener('click', () => {
+        if (value === 5) delete bar().seconds_per_hour;
+        else bar().seconds_per_hour = value;
+        tidy();
+        this.render();
+      });
+      speedRow.append(chip);
+    }
+    const custom = this.numberInput(this.config.history_bar?.seconds_per_hour, (v) => {
+      if (v === undefined || v <= 0) delete bar().seconds_per_hour;
+      else bar().seconds_per_hour = v;
+      tidy();
+      this.render();
+    }, '0.5');
+    custom.placeholder = '5';
+    speedRow.append(custom);
+
+    return this.headExtra(
+      this.panel('history', t('ed_panel_history', lang), 'mdi:chart-areaspline',
+        this.field(t('ed_history_series', lang), seriesRow),
+        html('div', { class: 'field' }, t('ed_history_events', lang), ...eventRows),
+        this.field(t('ed_history_speed', lang), speedRow),
+        html('p', { class: 'hint' }, t('ed_history_hint', lang))),
+      this.switchInput(this.config.show_history_bar !== false, t('ed_panel_history', lang), (checked) => {
+        if (checked) delete this.config.show_history_bar;
+        else this.config.show_history_bar = false;
+        this.commit();
+      }),
+    );
   }
 
   // ----- General tab ----------------------------------------------------------------------------
