@@ -238,7 +238,7 @@ ha-card.fallback {
 .rp-chip { flex: 0 0 auto; border: 1px solid var(--divider-color, #e0e0e0); border-radius: 999px; padding: 2px 8px; background: transparent; color: var(--secondary-text-color, #727272); font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .rp-live { flex: 0 0 auto; border: 1px solid var(--primary-color, #03a9f4); border-radius: 999px; padding: 2px 9px; background: transparent; color: var(--primary-color, #03a9f4); font: inherit; font-weight: 700; cursor: pointer; white-space: nowrap; }
 .rp-live.on { background: var(--primary-color, #03a9f4); color: var(--text-primary-color, #fff); }
-.rp-track { position: relative; height: 54px; margin-top: 4px; border-radius: 8px; overflow: hidden; background: color-mix(in srgb, var(--primary-text-color, #212121) 5%, transparent); }
+.rp-track { position: relative; height: var(--rp-h, 54px); margin-top: 4px; border-radius: 8px; overflow: hidden; background: color-mix(in srgb, var(--primary-text-color, #212121) 5%, transparent); }
 .no-data .rp-track { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--primary-text-color, #212121) 7%, transparent) 0 8px, transparent 8px 16px); }
 .rp-area { position: absolute; inset: 0; width: 100%; height: 100%; }
 .rp-fill { fill: color-mix(in srgb, var(--primary-color, #03a9f4) 28%, transparent); stroke: none; }
@@ -261,8 +261,29 @@ ha-card.fallback {
 .rp-key i.rp-ev-battery { background: var(--success-color, #43a047); }
 .rp-key i.rp-ev-grid_flip { background: var(--info-color, #2196f3); }
 .rp-key i.rp-ev-load_high { background: var(--error-color, #db4437); }
-.rp-pop { position: absolute; left: 8px; right: 8px; bottom: calc(100% - 34px); z-index: 10; display: grid; gap: 8px; padding: 10px; border: 1px solid var(--divider-color, #e0e0e0); border-radius: 10px; background: var(--card-background-color, #fff); box-shadow: 0 4px 16px rgba(0, 0, 0, .25); }
+.rp-pop { position: absolute; left: 8px; right: 8px; bottom: calc(100% + 4px); z-index: 10; display: grid; gap: 8px; padding: 10px; border: 1px solid var(--divider-color, #e0e0e0); border-radius: 10px; background: var(--card-background-color, #fff); box-shadow: 0 4px 16px rgba(0, 0, 0, .25); }
 .rp-pop[hidden] { display: none; }
+.rp-compact { --rp-h: 28px; }
+.rp-minimal { --rp-h: 12px; }
+.rp-compact .rp-track, .rp-minimal .rp-track { flex: 1 1 auto; min-width: 60px; margin: 0; height: var(--rp-h); }
+.rp-compact .rp-time, .rp-minimal .rp-time { flex: 0 0 auto; min-width: 9.5em; text-align: left; }
+.rp-compact .rp-series, .rp-minimal .rp-series, .rp-compact .rp-axis, .rp-minimal .rp-axis, .rp-compact .rp-legend, .rp-minimal .rp-legend { display: none; }
+.rp-minimal .rp-area, .rp-minimal .rp-dots { display: none; }
+.rp-minimal .rp-track { border-radius: 999px; }
+.rp-readout { font-size: 1.25em; font-weight: 700; text-align: center; }
+.rp-days { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+.rp-day { flex: 1 0 40px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 2px; border: 1px solid var(--divider-color, #e0e0e0); border-radius: 10px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.rp-day small { color: var(--secondary-text-color, #727272); text-transform: uppercase; font-size: .8em; }
+.rp-day b { font-size: 1.15em; }
+.rp-day.on { background: var(--primary-color, #03a9f4); border-color: transparent; color: var(--text-primary-color, #fff); }
+.rp-day.on small { color: inherit; opacity: .85; }
+.rp-time-pick { display: grid; gap: 2px; }
+.rp-daytime { width: 100%; margin: 0; accent-color: var(--primary-color, #03a9f4); }
+.rp-ticks { display: flex; justify-content: space-between; color: var(--secondary-text-color, #727272); font-size: .85em; }
+.rp-chip i { display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 50%; background: var(--warning-color, #ffa600); }
+.rp-chip i.rp-ev-battery { background: var(--success-color, #43a047); }
+.rp-chip i.rp-ev-grid_flip { background: var(--info-color, #2196f3); }
+.rp-chip i.rp-ev-load_high { background: var(--error-color, #db4437); }
 .rp-input { width: 100%; box-sizing: border-box; padding: 6px; border: 1px solid var(--divider-color, #e0e0e0); border-radius: 8px; background: transparent; color: inherit; font: inherit; }
 .rp-chips, .rp-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .rp-actions { justify-content: flex-end; }

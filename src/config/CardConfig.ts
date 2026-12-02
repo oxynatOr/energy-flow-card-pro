@@ -1,5 +1,5 @@
 import { createConnection, defaultConnections } from '../models/Connection';
-import { clampSecondsPerHour, DEFAULT_SECONDS_PER_HOUR, EVENT_KINDS, isEventKind, type HistoryBarConfig } from '../helpers/historyBar';
+import { clampHours, clampSecondsPerHour, DEFAULT_HISTORY_HOURS, DEFAULT_SECONDS_PER_HOUR, EVENT_KINDS, isBarStyle, isEventKind, type HistoryBarConfig } from '../helpers/historyBar';
 import type { Connection, ConnectionConfig } from '../models/Connection';
 import { createNode, generateId } from '../models/Node';
 import type { EnergyNode, NodeConfig } from '../models/Node';
@@ -110,7 +110,7 @@ export interface CardConfig {
   /** Show the main 24-hour replay/history bar. Defaults to true. */
   show_history_bar?: boolean;
   /** Options of the history bar: what the area shows, which events are marked and the playback speed. */
-  history_bar?: { series?: string; events?: string[]; seconds_per_hour?: number };
+  history_bar?: { series?: string; events?: string[]; seconds_per_hour?: number; hours?: number; style?: string; height?: number };
   /** Show the import price in the card header. Defaults to true. */
   show_import_price?: boolean;
   /** Show the export price in the card header. Defaults to true. */
@@ -211,7 +211,12 @@ function parseHistoryBar(raw: unknown): HistoryBarConfig {
   const series = typeof value.series === 'string' && value.series.trim() ? value.series.trim() : 'home';
   const events = Array.isArray(value.events) ? [...new Set(value.events.filter(isEventKind))] : [...EVENT_KINDS];
   const secondsPerHour = clampSecondsPerHour(positiveNumber(value.seconds_per_hour, DEFAULT_SECONDS_PER_HOUR, 'history_bar.seconds_per_hour'));
-  return { series, events, secondsPerHour };
+  const hours = clampHours(positiveNumber(value.hours, DEFAULT_HISTORY_HOURS, 'history_bar.hours'));
+  const style = isBarStyle(value.style) ? value.style : 'full';
+  const height = value.height === undefined || value.height === null
+    ? undefined
+    : Math.min(200, Math.max(10, positiveNumber(value.height, 0, 'history_bar.height')));
+  return { series, events, secondsPerHour, hours, style, ...(height !== undefined ? { height } : {}) };
 }
 
 function positiveNumber(value: unknown, fallback: number, key: string): number {

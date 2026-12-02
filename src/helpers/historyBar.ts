@@ -10,10 +10,34 @@ export const SERIES_SHORTCUTS = ['home', 'grid', 'solar', 'battery'] as const;
 export const PLAY_SPEEDS = [2, 5, 10, 20] as const;
 export const DEFAULT_SECONDS_PER_HOUR = 5;
 
+export const BAR_STYLES = ['full', 'compact', 'minimal'] as const;
+export type BarStyle = (typeof BAR_STYLES)[number];
+export const HISTORY_HOUR_CHOICES = [24, 48, 72, 168] as const;
+export const DEFAULT_HISTORY_HOURS = 24;
+
 export interface HistoryBarConfig {
   series: string;
   events: EventKind[];
   secondsPerHour: number;
+  /** How far back the history reaches (also used by the popup graphs). */
+  hours: number;
+  style: BarStyle;
+  /** Height of the graph in px; undefined = the default of the style. */
+  height?: number;
+}
+
+export function isBarStyle(value: unknown): value is BarStyle {
+  return typeof value === 'string' && (BAR_STYLES as readonly string[]).includes(value);
+}
+
+/** Whole hours between 1 and 7 days. */
+export function clampHours(value: number): number {
+  return Math.min(168, Math.max(1, Math.round(value)));
+}
+
+/** About 15 minutes per point, but never more than 336 points (30 minutes at 7 days). */
+export function historyBuckets(hours: number): number {
+  return Math.min(336, Math.max(96, Math.round(hours * 4)));
 }
 
 export interface BarEvent {

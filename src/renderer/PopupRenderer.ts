@@ -332,6 +332,11 @@ function attachInspector(
   });
 }
 
+function popupSpanLabel(history: { kind: string; start?: number; end?: number }, language?: string): string {
+  const hours = history.kind === 'ready' && history.start !== undefined && history.end !== undefined ? Math.round((history.end - history.start) / 3_600_000) : 24;
+  return hours === 24 || hours <= 0 ? t('last_24h', language) : t('last_hours', language, { hours: String(hours) });
+}
+
 /** Tekent de 24-uursgrafiek als kale SVG: geen externe grafiekbibliotheek nodig. */
 export function buildGraph(
   points: readonly HistoryPoint[],
@@ -566,7 +571,7 @@ export class Popup {
           graph = html('div', { class: 'popup-empty' }, t('no_history', language));
       }
     }
-    const graphBox = html('section', { class: 'popup-section' }, html('h3', {}, t('last_24h', language)), graph);
+    const graphBox = html('section', { class: 'popup-section' }, html('h3', {}, popupSpanLabel(model.history, language)), graph);
     if (model.phases) {
       const checkbox = html('input', { type: 'checkbox' });
       checkbox.checked = model.phases.enabled;

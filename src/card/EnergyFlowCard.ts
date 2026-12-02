@@ -13,7 +13,7 @@ import {
 } from '../helpers/flowHelper';
 import { HistoryPoint, bucketize, fetchHistoryBatch } from '../helpers/historyHelper';
 import { nearestHistoryPoint, replayRange } from '../helpers/replayHelper';
-import { advanceReplay, areaShape, clampToRange, detectEvents, fromLocalInputValue, PLAY_SPEEDS, SERIES_SHORTCUTS, sumSeries, toLocalInputValue, type BarEvent } from '../helpers/historyBar';
+import { advanceReplay, areaShape, clampToRange, detectEvents, historyBuckets, PLAY_SPEEDS, SERIES_SHORTCUTS, sumSeries, type BarEvent } from '../helpers/historyBar';
 import { buildMobileFocusGraph, countFocusableDescendants, isExpandable } from '../helpers/mobileFocusHelper';
 import { documentLanguage, hassLanguage, t } from '../helpers/i18n';
 import { deriveL1History, deriveL1Power } from '../helpers/phaseHelper';
@@ -33,9 +33,7 @@ import type { Hass } from '../types/hass';
 import { EntityStatus } from '../types/EntityStatus';
 import { styles } from './styles';
 
-const HISTORY_HOURS = 24;
 const HISTORY_TTL_MS = 5 * 60_000;
-const HISTORY_BUCKETS = 96;
 const HISTORY_PRELOAD_DELAY_MS = 0;
 const HISTORY_SESSION_PREFIX = 'efc-history-v2:';
 /** In demo-modus begint de tijd op 300 s, zodat er al "geschiedenis" bestaat voor de grafiek. */
@@ -448,7 +446,9 @@ export class EnergyFlowCard extends HTMLElement {
     const time = html('span', { class: 'rp-time', 'data-rp': 'time' });
     const speed = html('button', { class: 'rp-chip', type: 'button', 'data-rp': 'speed', title: t('replay_speed', lang) });
     const live = html('button', { class: 'rp-live', type: 'button', 'data-rp': 'live' }, t('replay_live', lang));
-    const top = html('div', { class: 'rp-top' }, play, back, time, speed, forward, calendar, live);
+    const style = this.config?.historyBar.style ?? 'full';
+    const inline = style !== 'full';
+    const top = html('div', { class: 'rp-top' });
 
     const series = html('select', { class: 'rp-series', 'data-rp': 'series', 'aria-label': t('replay_series', lang) });
     const area = svg('svg', { class: 'rp-area', viewBox: '0 0 100 100', preserveAspectRatio: 'none', 'aria-hidden': 'true' });
@@ -463,7 +463,11 @@ export class EnergyFlowCard extends HTMLElement {
     const axis = html('div', { class: 'rp-axis', 'data-rp': 'axis' });
     const legend = html('div', { class: 'rp-legend', 'data-rp': 'legend' });
     const picker = html('div', { class: 'rp-pop', 'data-rp': 'picker', hidden: '' });
-    const controls = html('div', { class: 'replay-controls' }, top, track, axis, legend, picker);
+    if (inline) top.append(play, time, track, calendar, live);
+    else top.append(play, back, time, speed, forward, calendar, live);
+    const controls = html('div', { class: `replay-controls rp-${style}` }, top, ...(inline ? [axis, legend] : [track, axis, legend]), picker);
+    const height = this.config?.historyBar.height;
+    if (height !== undefined) controls.style.setProperty('--rp-h', `${height}px`);
 
     play.addEventListener('click', () => this.togglePlay());
     back.addEventListener('click', () => this.stepReplay(-3_600_000));
@@ -739,46 +743,89 @@ export class EnergyFlowCard extends HTMLElement {
     }
   }
 
-  /** The date and time window; built when it opens so that its limits are the current ones. */
+  /** The date and time window: pick a day, drag the time of day, or jump to an event. Built when it opens. */
   private renderPicker(root: HTMLElement, range: { start: number; end: number } | undefined, events: BarEvent[]): void {
     const picker = root.querySelector('[data-rp="picker"]') as HTMLElement | null;
     if (!picker) return;
     const open = this.pickerOpen && !!range;
     picker.hidden = !open;
-    if (!open || !range || picker.childElementCount) return;
-    const lang = this.language;
-    const input = html('input', { type: 'datetime-local', class: 'rp-input', min: toLocalInputValue(range.start), max: toLocalInputValue(range.end), 'aria-label': t('replay_pick', lang) }) as HTMLInputElement;
-    input.value = toLocalInputValue(this.replayActive && this.replayTimestamp !== undefined ? this.replayTimestamp : range.end);
-    const chip = (label: string, at: number | undefined) => {
-      if (at === undefined || at < range.start || at > range.end) return undefined;
-      const el = html('button', { class: 'rp-chip', type: 'button' }, label);
-      el.addEventListener('click', () => { input.value = toLocalInputValue(at); });
-      return el;
+    if (!open || !range) {
+      if (picker.childElementCount) picker.replaceChildren();
+      return;
+    }
+    if (picker.childElementCount) return;
+    this.fillPicker(picker, range, events, this.replayActive && this.replayTimestamp !== undefined ? this.replayTimestamp : range.end);
+  }
+
+  private fillPicker(picker: HTMLElement, range: { start: number; end: number }, events: BarEvent[], at: number): void {
+    const lang = this.language || undefined;
+    const cfg = this.config!;
+    at = clampToRange(at, range);
+    const refill = (next: number) => { picker.replaceChildren(); this.fillPicker(picker, range, events, next); };
+    const date = new Date(at);
+
+    const readout = html('div', { class: 'rp-readout' });
+    const writeReadout = (ms: number) => setText(readout, new Date(ms).toLocaleString(lang, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }));
+    writeReadout(at);
+
+    // One button per day the history covers.
+    const days = html('div', { class: 'rp-days' });
+    const cursor = new Date(range.start);
+    cursor.setHours(0, 0, 0, 0);
+    for (; cursor.getTime() <= range.end; cursor.setDate(cursor.getDate() + 1)) {
+      const day = new Date(cursor);
+      const on = day.toDateString() === date.toDateString();
+      const button = html('button', { type: 'button', class: `rp-day${on ? ' on' : ''}`, 'aria-pressed': String(on) },
+        html('small', {}, day.toLocaleDateString(lang, { weekday: 'short' })),
+        html('b', {}, String(day.getDate())));
+      button.addEventListener('click', () => {
+        const next = new Date(day);
+        next.setHours(date.getHours(), date.getMinutes(), 0, 0);
+        refill(clampToRange(next.getTime(), range));
+      });
+      days.append(button);
+    }
+
+    // Time of day.
+    const slider = html('input', { type: 'range', class: 'rp-daytime', min: '0', max: '1435', step: '5', 'aria-label': t('replay_pick', lang) }) as HTMLInputElement;
+    slider.value = String(Math.min(1435, Math.floor((date.getHours() * 60 + date.getMinutes()) / 5) * 5));
+    slider.addEventListener('input', () => {
+      const minutes = Number(slider.value);
+      const next = new Date(at);
+      next.setHours(Math.floor(minutes / 60), minutes % 60, 0, 0);
+      at = clampToRange(next.getTime(), range);
+      writeReadout(at);
+    });
+    slider.addEventListener('change', () => refill(at));
+    const ticks = html('div', { class: 'rp-ticks' }, ...['00', '06', '12', '18', '24'].map((h) => html('span', {}, h)));
+
+    // Quick choices and events.
+    const quick = html('div', { class: 'rp-chips' });
+    const addChip = (label: string, ms: number | undefined, kind?: string) => {
+      if (ms === undefined || ms < range.start || ms > range.end) return;
+      const chip = html('button', { class: 'rp-chip', type: 'button' }, ...(kind ? [html('i', { class: `rp-ev-${kind}` })] : []), label);
+      chip.addEventListener('click', () => refill(ms));
+      quick.append(chip);
     };
+    addChip(t('replay_ago_1h', lang), range.end - 3_600_000);
+    addChip(t('replay_ago_6h', lang), range.end - 6 * 3_600_000);
     const yesterday = new Date(range.end);
     yesterday.setDate(yesterday.getDate() - 1);
     yesterday.setHours(18, 0, 0, 0);
-    const peak = events.find((e) => e.kind === 'solar_peak');
-    const chips = html('div', { class: 'rp-chips' },
-      ...[
-        chip(t('replay_ago_1h', lang), range.end - 3_600_000),
-        chip(t('replay_ago_6h', lang), range.end - 6 * 3_600_000),
-        chip(t('replay_yesterday', lang), yesterday.getTime()),
-        peak ? chip(this.eventLabel(peak, this.config!), peak.t) : undefined,
-      ].filter((el): el is HTMLButtonElement => !!el));
+    addChip(t('replay_yesterday', lang), yesterday.getTime());
+    const seenKinds = new Set<string>();
+    for (const event of events.filter((e) => !seenKinds.has(`${e.kind}${e.variant}`) && !!seenKinds.add(`${e.kind}${e.variant}`)).slice(0, 6)) {
+      addChip(`${this.eventLabel(event, cfg)} · ${new Date(event.t).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' })}`, event.t, event.kind);
+    }
+
     const close = () => { this.pickerOpen = false; picker.replaceChildren(); this.updateReplayControls(); };
     const cancel = html('button', { class: 'rp-chip', type: 'button' }, t('replay_cancel', lang));
     const show = html('button', { class: 'rp-live on', type: 'button' }, t('replay_show', lang));
     cancel.addEventListener('click', close);
-    show.addEventListener('click', () => {
-      const at = fromLocalInputValue(input.value);
-      this.stopPlay();
-      close();
-      if (at !== undefined) this.setReplayTime(at);
-    });
-    input.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') close(); });
+    show.addEventListener('click', () => { const target = at; this.stopPlay(); close(); this.setReplayTime(target); });
+    picker.onkeydown = (ev) => { if (ev.key === 'Escape') close(); };
     picker.append(
-      input, chips,
+      readout, days, html('div', { class: 'rp-time-pick' }, slider, ticks), quick,
       html('div', { class: 'rp-hint' }, t('replay_range', lang, { time: this.formatBarTime(range.start) })),
       html('div', { class: 'rp-actions' }, cancel, show),
     );
@@ -1428,14 +1475,16 @@ export class EnergyFlowCard extends HTMLElement {
 
     try {
       const end = Date.now();
-      const start = end - HISTORY_HOURS * 3_600_000;
-      const raw = await fetchHistoryBatch(hass, entityIds, HISTORY_HOURS, end);
+      const hours = cfg.historyBar.hours;
+      const buckets = historyBuckets(hours);
+      const start = end - hours * 3_600_000;
+      const raw = await fetchHistoryBatch(hass, entityIds, hours, end);
       if (this.config !== cfg) return;
       const series = new Map<string, Map<number, number>>();
-      const timeline = Array.from({ length: HISTORY_BUCKETS }, (_, i) => start + ((end - start) * i) / (HISTORY_BUCKETS - 1));
+      const timeline = Array.from({ length: buckets }, (_, i) => start + ((end - start) * i) / (buckets - 1));
 
       for (const id of entityIds) {
-        const points = bucketize(raw.get(id) ?? [], start, end, HISTORY_BUCKETS);
+        const points = bucketize(raw.get(id) ?? [], start, end, buckets);
         series.set(id, new Map(points.map((p) => [p.t, p.v])));
       }
 
@@ -1445,7 +1494,7 @@ export class EnergyFlowCard extends HTMLElement {
       if (grid) {
         for (const id of [grid.config.phase_l1_power_entity, grid.config.phase_l2_power_entity, grid.config.phase_l3_power_entity]) {
           if (!id) continue;
-          let points = bucketize(raw.get(id) ?? [], start, end, HISTORY_BUCKETS);
+          let points = bucketize(raw.get(id) ?? [], start, end, buckets);
           if (grid.invert) points = points.map((point) => ({ ...point, v: -point.v }));
           this.phaseHistory.set(id, points.length >= 2 ? { kind: 'ready', points, start, end } : { kind: 'none' });
         }
@@ -1481,7 +1530,7 @@ export class EnergyFlowCard extends HTMLElement {
       for (const node of cfg.nodes) {
         const socId = node.config.soc_entity;
         if (node.type !== 'battery' || !socId) continue;
-        const socPoints = bucketize(raw.get(socId) ?? [], start, end, HISTORY_BUCKETS);
+        const socPoints = bucketize(raw.get(socId) ?? [], start, end, buckets);
         if (socPoints.length >= 2) this.socHistory.set(node.id, socPoints);
       }
 
@@ -1576,7 +1625,7 @@ export class EnergyFlowCard extends HTMLElement {
 
   private historySessionKey(node: EnergyNode): string | undefined {
     const entityId = node.config.power_entity ?? node.config.production_entity;
-    if (entityId) return `${HISTORY_SESSION_PREFIX}${entityId}|${node.invert ? '1' : '0'}`;
+    if (entityId) return `${HISTORY_SESSION_PREFIX}${entityId}|${node.invert ? '1' : '0'}|${this.config?.historyBar.hours ?? 24}`;
 
     // Berekende nodes (zoals Woning of een ongemeten backup) zijn afhankelijk van de hele flow-config.
     // Een compacte configuratiesignatuur voorkomt dat een oude cache bij een andere setup wordt hergebruikt.
@@ -1590,7 +1639,7 @@ export class EnergyFlowCard extends HTMLElement {
       .join('|');
     let hash = 2166136261;
     for (let i = 0; i < signature.length; i++) hash = Math.imul(hash ^ signature.charCodeAt(i), 16777619);
-    return `${HISTORY_SESSION_PREFIX}computed:${node.id}:${(hash >>> 0).toString(36)}`;
+    return `${HISTORY_SESSION_PREFIX}computed:${node.id}:${(hash >>> 0).toString(36)}:${cfg.historyBar.hours}`;
   }
 
   private readHistorySession(node: EnergyNode): { state: HistoryState; fetchedAt: number } | undefined {
@@ -1632,10 +1681,10 @@ export class EnergyFlowCard extends HTMLElement {
 
     const nodes = this.displayNodes.length ? this.displayNodes : cfg.nodes;
     const now = Date.now();
-    const span = 24 * 3_600_000;
+    const span = cfg.historyBar.hours * 3_600_000;
     const start = now - span;
     const nowT = DEMO_OFFSET_S + (performance.now() - this.demoStart) / 1000;
-    const samples = 96;
+    const samples = historyBuckets(cfg.historyBar.hours);
     const perNode = new Map<string, HistoryPoint[]>(nodes.map((node) => [node.id, []]));
     const home = cfg.nodes.find((node) => node.role === 'home');
 

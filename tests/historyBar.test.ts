@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { advanceReplay, areaShape, clampSecondsPerHour, clampToRange, detectEvents, fromLocalInputValue, sumSeries, toLocalInputValue } from '../src/helpers/historyBar';
+import { normalizeConfig } from '../src/config/CardConfig';
+import { advanceReplay, clampHours, historyBuckets, areaShape, clampSecondsPerHour, clampToRange, detectEvents, fromLocalInputValue, sumSeries, toLocalInputValue } from '../src/helpers/historyBar';
 
 const H = 3_600_000;
 const line = (values: number[], start = 0) => values.map((v, i) => ({ t: start + i * H, v }));
@@ -64,4 +65,18 @@ test('the date and time field round-trips and is kept inside the history', () =>
   assert.equal(fromLocalInputValue(''), undefined);
   assert.equal(clampToRange(5, { start: 10, end: 20 }), 10);
   assert.equal(clampToRange(25, { start: 10, end: 20 }), 20);
+});
+
+test('the history window and the bar look can be configured, with safe limits', () => {
+  assert.equal(clampHours(1000), 168);
+  assert.equal(clampHours(0.2), 1);
+  assert.equal(historyBuckets(24), 96);
+  assert.equal(historyBuckets(168), 336);
+  const base = { type: 'custom:energy-flow-card-pro', demo: true };
+  const def = normalizeConfig(base, 'en').historyBar;
+  assert.deepEqual([def.hours, def.style, def.height, def.series, def.secondsPerHour], [24, 'full', undefined, 'home', 5]);
+  const custom = normalizeConfig({ ...base, history_bar: { hours: 72, style: 'compact', height: 30, series: 'grid', seconds_per_hour: 10 } }, 'en').historyBar;
+  assert.deepEqual([custom.hours, custom.style, custom.height, custom.series, custom.secondsPerHour], [72, 'compact', 30, 'grid', 10]);
+  assert.equal(normalizeConfig({ ...base, history_bar: { style: 'weird' } }, 'en').historyBar.style, 'full');
+  assert.equal(normalizeConfig({ ...base, history_bar: { hours: 9999 } }, 'en').historyBar.hours, 168);
 });

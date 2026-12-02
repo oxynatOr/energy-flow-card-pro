@@ -44,6 +44,7 @@
 - **Doel:** vaste hoogte (geen sprong tijdens laden), vlakgrafiek met gebeurtenissen, datum/tijd-kiezer, afspeelknop met snelheid, serie-keuze; nieuwe optie `history_bar` (`series`, `events`, `seconds_per_hour`), `show_history_bar` blijft werken. Editor: paneel "Verlaufsleiste".
 - **Beperkingen:** geschiedenis is 24 uur met 15-minutenstappen (afspelen springt per bucket); batterij-gebeurtenissen vragen `soc_entity`; "hoge last" vraagt `home_warning_power`; sensor-uitval als gebeurtenis is niet gebouwd; `dist/` niet opnieuw gebouwd.
 - **Tests:** `npm run check` in Docker: 247 tests geslaagd, 0 mislukt. Chromium-controle met demomodus: gelijke hoogte voor/na data (127 px), 11 gebeurtenissen, afspelen, snelheid, kiezer, sprong naar gebeurtenis, Live. Niet getest in echt Home Assistant.
+- **Update (zelfde dag, op feedback):** opties `history_bar.style` (`full`/`compact`/`minimal`), `height` en `hours` (tot 168; ook voor popup-grafieken, label "Letzte N Stunden"); eigen datumkiezer (dagknoppen, tijdschuif, gebeurtenis-sprongen) in plaats van `datetime-local`; editorvelden voor stijl, hoogte en periode. Tests: 248 geslaagd; Chromium-controle voor 168 uur, compact en minimal. Sessiecache-sleutel bevat nu het aantal uren.
 - **Vervolgstap:** gebruiker test in HA; daarna beslissen over push.
 
 ### 2026-12-02: `feat/editor-ha-style` gepusht en branch `custom` aangemaakt

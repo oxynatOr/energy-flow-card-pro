@@ -4,7 +4,8 @@
 
 ### Added
 - History bar redesigned: fixed height (no jump while loading), an area graph behind the slider, event dots (solar peak, battery full/empty, grid import/feed-in switch, home load above the warning limit), step buttons, a date and time picker with quick choices, and a play button with adjustable speed (default 5 s per hour). The graph can show the home load, grid, solar total, battery or a single device.
-- New option `history_bar` (`series`, `events`, `seconds_per_hour`); `show_history_bar` still works. Editor: panel "History bar" in the display tab.
+- History bar looks: `history_bar.style` (`full`, `compact`, `minimal`) and `history_bar.height`; `history_bar.hours` (up to 168) sets how far back the history (and the popup graphs) reach. The date picker is custom: day buttons, a time-of-day slider and jumps to events.
+- New option `history_bar` (`series`, `events`, `seconds_per_hour`, `style`, `height`, `hours`); `show_history_bar` still works. Editor: panel "History bar" in the display tab.
 
 ### Changed
 - Editor: the general tab uses panels for the home sensor, monitoring (stale warning, with its current value in the head) and the energy dashboard import; the demo mode is a switch.

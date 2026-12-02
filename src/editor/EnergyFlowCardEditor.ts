@@ -1474,7 +1474,7 @@ export class EnergyFlowCardEditor extends HTMLElement {
     const bar = (): NonNullable<typeof this.config.history_bar> => (this.config.history_bar ??= {});
     const tidy = () => {
       const b = this.config.history_bar;
-      if (b && b.series === undefined && b.events === undefined && b.seconds_per_hour === undefined) delete this.config.history_bar;
+      if (b && Object.values(b).every((v) => v === undefined)) delete this.config.history_bar;
       this.commit();
     };
     const shortcuts: [string, string][] = [
@@ -1542,8 +1542,39 @@ export class EnergyFlowCardEditor extends HTMLElement {
     custom.placeholder = '5';
     speedRow.append(custom);
 
+    const style = this.config.history_bar?.style ?? 'full';
+    const styleRow = this.segmented([['full', t('ed_style_full', lang)], ['compact', t('ed_style_compact', lang)], ['minimal', t('ed_style_minimal', lang)]] as const, style as 'full' | 'compact' | 'minimal', (value) => {
+      if (value === 'full') delete bar().style;
+      else bar().style = value;
+      tidy();
+      this.render();
+    }, t('ed_history_style', lang));
+    const heightInput = this.numberInput(this.config.history_bar?.height, (v) => {
+      if (v === undefined || v <= 0) delete bar().height;
+      else bar().height = v;
+      tidy();
+    }, '2', '10');
+    heightInput.placeholder = style === 'minimal' ? '12' : style === 'compact' ? '28' : '54';
+
+    const hoursNow = this.config.history_bar?.hours ?? 24;
+    const hoursRow = html('div', { class: 'chips' });
+    for (const value of [24, 48, 72, 168]) {
+      const on = hoursNow === value;
+      const chip = html('button', { type: 'button', class: `chip${on ? ' selected' : ''}`, 'aria-pressed': String(on) }, t('ed_hours_unit', lang, { hours: String(value) }));
+      chip.addEventListener('click', () => {
+        if (value === 24) delete bar().hours;
+        else bar().hours = value;
+        tidy();
+        this.render();
+      });
+      hoursRow.append(chip);
+    }
+
     return this.headExtra(
       this.panel('history', t('ed_panel_history', lang), 'mdi:chart-areaspline',
+        this.field(t('ed_history_style', lang), styleRow),
+        this.field(t('ed_history_height', lang), heightInput),
+        this.field(t('ed_history_hours', lang), hoursRow),
         this.field(t('ed_history_series', lang), seriesRow),
         html('div', { class: 'field' }, t('ed_history_events', lang), ...eventRows),
         this.field(t('ed_history_speed', lang), speedRow),
