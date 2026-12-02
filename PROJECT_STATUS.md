@@ -37,6 +37,14 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-12-02: editor in Home Assistant-stijl (prototype)
+
+- **Branch:** `feat/editor-ha-style` (van `feat/editor-overview`), niet gepusht, geen PR. **Versie:** 1.1.0 (niet verhoogd).
+- **Gewijzigde bestanden:** `src/editor/EnergyFlowCardEditor.ts`, `src/i18n/{en,nl,de}.ts`, `CHANGELOG.md`, `PROJECT_STATUS.md`.
+- **Doel:** apparaatformulier in inklapbare panelen met icoon en chevron, zoals de eigen kaarteditors van Home Assistant (Meetwaarden, Weergave, Opties, Extra entiteiten in de popup). Gewone `<details>`-elementen, dus geen afhankelijkheid van interne HA-componenten. YAML-formaat ongewijzigd.
+- **Tests:** `npm run check` in Docker: 237 geslaagd / 0 mislukt. Uiterlijk gecontroleerd in headless Chromium (met vervangende entity-picker en icoon); nog niet in een echte Home Assistant.
+- **Vervolgstap:** gebruiker test in Home Assistant; daarna eventueel een eigen PR.
+
 ### 2026-12-01: bijgewerkte PR-branches naar de fork gepusht
 
 - **Branches:** `pr/2-display-fixes`, `pr/7-editor`, `pr/8-layout-header` (en deze regel op `feat/editor-overview`) naar `oxynatOr/energy-flow-card-pro`, op verzoek van de gebruiker. Geen PR. **Versie:** 1.1.0 (niet verhoogd).

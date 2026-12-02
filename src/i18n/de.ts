@@ -144,6 +144,7 @@ export const de: Messages = {
   ed_search: 'Geräte suchen…',
   ed_values: 'Messwerte',
   ed_options: 'Optionen',
+  ed_section_display: 'Darstellung',
   ed_cat_grid: 'Netz',
   ed_cat_battery: 'Batterie',
   ed_cat_sources: 'Erzeuger',

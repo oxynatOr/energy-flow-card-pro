@@ -144,6 +144,7 @@ export const nl: Messages = {
   ed_search: 'Apparaten zoeken…',
   ed_values: 'Meetwaarden',
   ed_options: 'Opties',
+  ed_section_display: 'Weergave',
   ed_cat_grid: 'Net',
   ed_cat_battery: 'Batterij',
   ed_cat_sources: 'Opwekkers',

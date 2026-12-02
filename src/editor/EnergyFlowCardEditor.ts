@@ -88,6 +88,15 @@ button.btn.primary { background: var(--primary-color, #03a9f4); border-color: tr
 button.btn.danger { color: var(--error-color, #db4437); }
 details > summary { cursor: pointer; font-size: 13px; color: var(--secondary-text-color); padding: 2px 0; }
 details[open] > summary { margin-bottom: 8px; }
+details.panel { border: 1px solid var(--divider-color, #e0e0e0); border-radius: var(--ha-card-border-radius, 12px); background: var(--card-background-color, transparent); }
+details.panel > summary { display: flex; align-items: center; gap: 12px; padding: 12px 16px; margin: 0; font-size: 14px; font-weight: 500; color: var(--primary-text-color); list-style: none; }
+details.panel > summary::-webkit-details-marker { display: none; }
+details.panel > summary::after { content: ''; margin-left: auto; width: 8px; height: 8px; border-right: 2px solid var(--secondary-text-color, #727272); border-bottom: 2px solid var(--secondary-text-color, #727272); transform: rotate(45deg); transition: transform 0.15s; }
+details.panel[open] > summary::after { transform: rotate(-135deg); }
+details.panel > summary ha-icon { --mdc-icon-size: 22px; color: var(--secondary-text-color); flex: 0 0 auto; }
+details.panel > .panel-body { padding: 4px 16px 16px; }
+details.panel .panel-title { flex: 0 1 auto; }
+@media (prefers-reduced-motion: reduce) { details.panel > summary::after { transition: none; } }
 .stack { display: flex; flex-direction: column; gap: 8px; }
 .check { display: flex; align-items: center; gap: 10px; font-size: 14px; padding: 6px 0; }
 .check input { width: 18px; height: 18px; }
@@ -264,7 +273,13 @@ export class EnergyFlowCardEditor extends HTMLElement {
 
   /** Een uitklapsectie die open blijft als de editor opnieuw getekend wordt (bijvoorbeeld na een typewijziging). */
   private section(key: string, summary: string, ...content: HTMLElement[]): HTMLElement {
-    const details = html('details', {}, html('summary', {}, summary), ...content);
+    return this.panel(key, summary, undefined, ...content);
+  }
+
+  /** Collapsible panel in the style of Home Assistant's own card editors (icon, title, chevron). */
+  private panel(key: string, summary: string, icon: string | undefined, ...content: HTMLElement[]): HTMLElement {
+    const head = html('summary', {}, ...(icon ? [html('ha-icon', { icon })] : []), html('span', { class: 'panel-title' }, summary));
+    const details = html('details', { class: 'panel' }, head, html('div', { class: 'panel-body stack' }, ...content));
     details.open = this.openSections.has(key);
     details.addEventListener('toggle', () => {
       if (details.open) this.openSections.add(key);
@@ -439,7 +454,7 @@ export class EnergyFlowCardEditor extends HTMLElement {
     }
 
     const options = html('div', { class: 'stack' });
-    options.append(this.iconPicker(node.icon, (value) => {
+    const display = html('div', { class: 'stack' }, this.iconPicker(node.icon, (value) => {
       if (value) node.icon = value;
       else delete node.icon;
       this.commit();
@@ -465,7 +480,6 @@ export class EnergyFlowCardEditor extends HTMLElement {
       this.commit();
     });
     options.append(html('label', { class: 'check' }, invert, t('ed_invert', lang)));
-    options.append(this.extraEntityFields(node));
 
     // Verbruikers kunnen direct aan Home, achter een backup of achter een andere verbruiker hangen.
     // Kandidaten die een lus zouden maken worden niet aangeboden.
@@ -496,8 +510,10 @@ export class EnergyFlowCardEditor extends HTMLElement {
       html('div', { class: 'row' }, this.field(t('ed_name', lang), name), this.field(t('ed_type', lang), select)),
       this.field(t('ed_power_entity', lang), power),
       ...(parent ? [parent] : []),
-      ...(values.children.length ? [this.section(`values:${node.id ?? ''}`, t('ed_values', lang), values)] : []),
-      this.section(`options:${node.id ?? ''}`, t('ed_options', lang), options),
+      ...(values.children.length ? [this.panel(`values:${node.id ?? ''}`, t('ed_values', lang), 'mdi:flash-outline', values)] : []),
+      this.panel(`display:${node.id ?? ''}`, t('ed_section_display', lang), 'mdi:palette-outline', display),
+      this.panel(`options:${node.id ?? ''}`, t('ed_options', lang), 'mdi:tune', options),
+      this.panel(`popup:${node.id ?? ''}`, t('ed_extra_entities', lang), 'mdi:dock-window', this.extraEntityFields(node)),
       html('div', { class: 'row' }, remove),
     );
   }
@@ -520,7 +536,7 @@ export class EnergyFlowCardEditor extends HTMLElement {
       });
       box.append(this.field(state, input));
     }
-    return this.section(`modeIcons:${node.id ?? ''}`, t('ed_mode_icons', lang), box);
+    return this.panel(`modeIcons:${node.id ?? ''}`, t('ed_mode_icons', lang), 'mdi:cog-outline', box);
   }
 
   /** Additional entities listed in the device popup; the empty picker at the end adds one. */
@@ -538,7 +554,7 @@ export class EnergyFlowCardEditor extends HTMLElement {
       (picker as HTMLElement & { includeDomains?: string[] }).includeDomains = undefined;
       return picker;
     };
-    const box = html('div', { class: 'stack' }, html('h3', {}, t('ed_extra_entities', lang)));
+    const box = html('div', { class: 'stack' });
     entries.forEach((entry, index) => {
       const name = html('input', { type: 'text', autocomplete: 'off' });
       name.value = entry.name ?? '';
@@ -1107,11 +1123,13 @@ export class EnergyFlowCardEditor extends HTMLElement {
     }
     const reset = html('button', { class: 'btn', type: 'button' }, t('colors_reset', lang));
     reset.addEventListener('click', () => { delete this.config.colors; this.commit(); this.render(); });
-    return html('details', {},
-      html('summary', {}, t('ed_colors', lang)),
-      html('p', { class: 'hint' }, t('ed_colors_hint', lang)),
-      grid,
-      html('div', { class: 'color-actions' }, reset),
+    return html('details', { class: 'panel' },
+      html('summary', {}, html('ha-icon', { icon: 'mdi:palette' }), html('span', { class: 'panel-title' }, t('ed_colors', lang))),
+      html('div', { class: 'panel-body stack' },
+        html('p', { class: 'hint' }, t('ed_colors_hint', lang)),
+        grid,
+        html('div', { class: 'color-actions' }, reset),
+      ),
     );
   }
 

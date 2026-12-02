@@ -143,6 +143,7 @@ export const en = {
   ed_search: 'Search devices…',
   ed_values: 'Measurements',
   ed_options: 'Options',
+  ed_section_display: 'Appearance',
   ed_cat_grid: 'Grid',
   ed_cat_battery: 'Battery',
   ed_cat_sources: 'Producers',
