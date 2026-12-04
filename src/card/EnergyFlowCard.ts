@@ -81,7 +81,7 @@ export class EnergyFlowCard extends HTMLElement {
   private playLast = 0;
   private pickerOpen = false;
   private barKey = '';
-  private sankey?: { root: SVGSVGElement; key: string; width: number; height: number };
+  private sankey?: { root: SVGSVGElement; key: string; width: number; height: number; hover: boolean };
   /** State of charge history of the batteries, for the "battery full / empty" events. */
   private socHistory = new Map<string, HistoryPoint[]>();
   private demoStart = 0;
@@ -332,7 +332,11 @@ export class EnergyFlowCard extends HTMLElement {
     const width = this.compactMobile ? 360 : 680;
     const height = Math.min(560, Math.max(260, 28 * leaves + 80));
     const root = svg('svg', { class: 'flow sankey', viewBox: `0 0 ${width} ${height}`, role: 'group' });
-    this.sankey = { root, key: '', width, height };
+    const sk = { root, key: '', width, height, hover: false };
+    this.sankey = sk;
+    // Redrawing while the pointer rests on a ribbon makes it flicker: wait until the pointer has left.
+    root.addEventListener('pointerenter', () => { sk.hover = true; });
+    root.addEventListener('pointerleave', () => { sk.hover = false; this.updateSankey(); });
     return root;
   }
 
@@ -340,7 +344,7 @@ export class EnergyFlowCard extends HTMLElement {
     const cfg = this.config;
     const sk = this.sankey;
     const computed = this.computed;
-    if (!cfg || !sk || !computed) return;
+    if (!cfg || !sk || !computed || sk.hover) return;
     const nodes = this.displayNodes.length ? this.displayNodes : cfg.nodes;
     const connections = this.displayConnections.length ? this.displayConnections : cfg.connections;
     const home = nodes.find((n) => n.role === 'home');

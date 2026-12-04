@@ -137,30 +137,47 @@ export function layoutSankey(nodes: readonly SankeyNodeIn[], edgesIn: readonly S
   const order = new Map(nodes.map((n, i) => [n.id, i]));
   for (const column of columns) column.sort((a, b) => (order.get(a) ?? 1e6) - (order.get(b) ?? 1e6) || a.localeCompare(b));
 
+  // Where each label goes: left of the first column, right of the last, above the bars that have ribbons
+  // leaving to the right, and right of the other bars in between.
+  const sideOf = (index: number, id: string): SankeyBox['side'] => {
+    const first = index === 0 && layer.get(columns[0]![0]!) !== 0;
+    const last = index === columns.length - 1 && columns.length > 1;
+    return first ? 'left' : last ? 'right' : (outSum.get(id) ?? 0) > 0 ? 'above' : 'right';
+  };
+  const SLOT = 28;
+  const PAD = 15;
+  const sides = new Map<string, SankeyBox['side']>();
+  columns.forEach((column, index) => { for (const id of column) sides.set(id, sideOf(index, id)); });
+  // A box is given room for its label: a free line above it, or at least two lines of height.
+  const padOf = (id: string) => (sides.get(id) === 'above' ? PAD : 0);
+  const blockOf = (id: string, h: number) => padOf(id) + (sides.get(id) === 'above' ? h : Math.max(h, SLOT));
+
   const maxCount = Math.max(1, ...columns.map((c) => c.length));
-  const height = Math.round(Math.min(options.height, Math.max(options.minHeight ?? 260, 56 + maxCount * 36)));
+  const height = Math.round(Math.min(options.height, Math.max(options.minHeight ?? 260, 56 + maxCount * (SLOT + gap))));
   const top = 30;
   const bottom = height - 14;
   const available = bottom - top;
   let scale = Infinity;
   for (const column of columns) {
-    const sum = column.reduce((s, id) => s + value(id), 0);
+    const sum = column.reduce((acc, id) => acc + value(id), 0);
     if (sum > 0) scale = Math.min(scale, (available - gap * (column.length - 1)) / sum);
   }
   if (!Number.isFinite(scale) || scale <= 0) scale = 0.01;
-
   const heightOf = (id: string) => Math.max(3, value(id) * scale);
+  const columnExtent = () => Math.max(...columns.map((column) => column.reduce((acc, id) => acc + blockOf(id, heightOf(id)), 0) + gap * (column.length - 1)));
+  for (let i = 0; i < 40 && columnExtent() > available; i++) scale *= 0.93;
+
   const left = leftLabel;
   const span = Math.max(1, width - left - labelWidth - barWidth);
   const xOf = (index: number) => (columns.length === 1 ? left + span / 2 : left + (span * index) / (columns.length - 1));
 
   const pos = new Map<string, { y: number; h: number; column: number }>();
   columns.forEach((column, index) => {
-    const total = column.reduce((s, id) => s + heightOf(id), 0) + gap * (column.length - 1);
+    const total = column.reduce((acc, id) => acc + blockOf(id, heightOf(id)), 0) + gap * (column.length - 1);
     let y = top + (available - total) / 2;
     for (const id of column) {
-      pos.set(id, { y, h: heightOf(id), column: index });
-      y += heightOf(id) + gap;
+      pos.set(id, { y: y + padOf(id), h: heightOf(id), column: index });
+      y += blockOf(id, heightOf(id)) + gap;
     }
   });
 
@@ -182,24 +199,25 @@ export function layoutSankey(nodes: readonly SankeyNodeIn[], edgesIn: readonly S
     }
     const sorted = [...column].sort((a, b) => wanted.get(a)! - wanted.get(b)!);
     columns[index] = sorted;
-    let y = top;
+    // p.y is the top of the bar; its block starts `pad` higher and is `block` tall.
+    let cursor = top;
     for (const id of sorted) {
       const p = pos.get(id)!;
-      p.y = Math.max(y, wanted.get(id)! - p.h / 2);
-      y = p.y + p.h + gap;
+      p.y = Math.max(cursor + padOf(id), wanted.get(id)! - p.h / 2);
+      cursor = p.y - padOf(id) + blockOf(id, p.h) + gap;
     }
     let limit = bottom;
     for (let i = sorted.length - 1; i >= 0; i--) {
-      const p = pos.get(sorted[i]!)!;
-      p.y = Math.min(p.y, limit - p.h);
-      limit = p.y - gap;
+      const id = sorted[i]!;
+      const p = pos.get(id)!;
+      p.y = Math.min(p.y, limit - blockOf(id, p.h) + padOf(id));
+      limit = p.y - padOf(id) - gap;
     }
-    // After pulling back, make sure nothing starts above the top.
     let floor = top;
     for (const id of sorted) {
       const p = pos.get(id)!;
-      p.y = Math.max(p.y, floor);
-      floor = p.y + p.h + gap;
+      p.y = Math.max(p.y, floor + padOf(id));
+      floor = p.y - padOf(id) + blockOf(id, p.h) + gap;
     }
   };
   const homeColumn = pos.get(homeId)?.column ?? 0;
@@ -209,26 +227,15 @@ export function layoutSankey(nodes: readonly SankeyNodeIn[], edgesIn: readonly S
   }
 
   const boxes: SankeyBox[] = [];
-  columns.forEach((column, index) => {
-    const first = index === 0 && layer.get(column[0]!) !== 0;
-    const last = index === columns.length - 1 && columns.length > 1;
-    let lastLabel = -Infinity;
-    let lastBox = -Infinity;
+  for (const column of columns) {
     for (const id of column) {
       const p = pos.get(id)!;
       const n = info.get(id)!;
-      const mid = p.y + p.h / 2;
-      let label: SankeyBox['label'] = 'none';
-      // Between the outer columns, boxes with ribbons leaving to the right get their label above, the others on the right.
-      const side: SankeyBox['side'] = first ? 'left' : last ? 'right' : (outSum.get(id) ?? 0) > 0 ? 'above' : 'right';
-      if (side === 'above') {
-        if (p.y - 14 >= Math.max(lastBox, lastLabel)) { label = 'one'; lastLabel = p.y; }
-      } else if (mid - 12 >= lastLabel) { label = 'two'; lastLabel = mid + 15; }
-      else if (mid - 8 >= lastLabel) { label = 'one'; lastLabel = mid + 9; }
-      lastBox = p.y + p.h;
-      boxes.push({ id, name: n.name, type: n.type, layer: layer.get(id)!, column: p.column, x: xOf(p.column), y: p.y, h: p.h, value: value(id), other: n.other, label, side });
+      const side = sides.get(id)!;
+      // There is room for every label; only a very crowded column can still run out of it.
+      boxes.push({ id, name: n.name, type: n.type, layer: layer.get(id)!, column: p.column, x: xOf(p.column), y: p.y, h: p.h, value: value(id), other: n.other, label: side === 'above' ? 'one' : 'two', side });
     }
-  });
+  }
 
   // Ribbons: leave a box at the height of the place they are going to.
   const links: SankeyLink[] = [];

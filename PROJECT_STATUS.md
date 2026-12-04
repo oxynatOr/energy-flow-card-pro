@@ -37,6 +37,12 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-12-04: `feat/history-bar` (lokaal): sankey flikkert niet meer, labels altijd leesbaar
+
+- **Gewijzigde bestanden:** `src/renderer/SankeyRenderer.ts`, `src/card/EnergyFlowCard.ts`, `PROJECT_STATUS.md`. Niet gepusht.
+- **Doel:** (1) de sankey werd bij elke waardeverandering opnieuw getekend, waardoor een stilstaande muis flikkering gaf; tijdens hover wordt nu niet meer getekend en na het verlaten bijgewerkt. (2) "Andere" en andere labels werden soms door buren verborgen of overlapt; elke box krijgt nu vaste ruimte voor zijn label (twee regels, of een regel erboven), de schaal wordt zo nodig verkleind.
+- **Tests:** `npm run check` in Docker: 255 geslaagd; Chromium-controle in demomodus. Niet in echte HA.
+
 ### 2026-12-04: `feat/history-bar` (lokaal): layout `live` verwijderd, sankey-hoeken
 
 - **Gewijzigde bestanden:** `src/renderer/SankeyRenderer.ts`, `src/card/EnergyFlowCard.ts`, `src/card/styles.ts`, `src/config/CardConfig.ts`, `src/editor/EnergyFlowCardEditor.ts`, `src/i18n/{en,nl,de}.ts`, `tests/sankey.test.ts`, `CHANGELOG.md`, `PROJECT_STATUS.md`. Niet gepusht.
