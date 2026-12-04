@@ -193,7 +193,7 @@ layout:
     <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/layout-live.jpg"><img src="docs/images/layout-live-light.jpg" alt="Live layout" width="440"></picture><br><sub><b>Live</b><br>The same flows in solid colors</sub></td>
   </tr>
   <tr>
-    <td align="center" colspan="2"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/layout-arc.jpg"><img src="docs/images/layout-arc-light.jpg" alt="Arc layout" width="520"></picture><br><sub><b>Arc</b><br>Producers on a sun arc (shown in demo mode, so without sunrise and sunset)</sub></td>
+    <td align="center" colspan="2"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/layout-arc.jpg"><img src="docs/images/layout-arc-light.jpg" alt="Arc layout" width="520"></picture><br><sub><b>Arc</b><br>Producers travel along a sun arc, with sunrise and sunset times from <code>sun.sun</code></sub></td>
   </tr>
 </table>
 
