@@ -37,6 +37,23 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-12-04: `feat/history-bar` (lokaal): sankey herzien
+
+- **Gewijzigde bestanden:** `src/renderer/SankeyRenderer.ts`, `src/card/EnergyFlowCard.ts`, `src/card/styles.ts`, `CHANGELOG.md`, `PROJECT_STATUS.md`. Niet gepusht.
+- **Doel:** gebruiker vond de sankey niet mooi (labels, banden/kleuren, indeling). Nu: geen verloop meer (effen transparante banden in apparaatkleur), labels naast de balken in plaats van op de banden, hoogte volgt het aantal boxes, minimale boxhoogte.
+- **Beperking:** bij erg dicht op elkaar liggende boxes in de middenkolom blijft een label weg (alleen tooltip).
+- **Tests:** `npm run check` in Docker: 255 geslaagd; Chromium-controle in demomodus. Niet in echte HA.
+
+### 2026-12-03: `feat/history-bar` (lokaal): README opnieuw vormgegeven
+
+- **Branch:** `feat/history-bar` (basis `9425250`), niet gecommit, niet gepusht. **Versie:** 1.1.0 (niet verhoogd).
+- **Gewijzigde bestanden:** `README.md`, `PROJECT_STATUS.md`.
+- **Doel:** op verzoek van de gebruiker een aantrekkelijkere README: kop met badges en navigatie, kenmerken in twee kolommen, galerij met alle 7 bestaande screenshots uit `docs/images/` (geen nieuwe of nagemaakte beelden), layout-tabel met de nieuwe modi `arc`/`sankey`/`live`, voorbeeld voor `history_bar`, detailsecties ingeklapt (`<details>`). Alle eerdere inhoud blijft behouden; niets verwijderd. Opties gecontroleerd tegen `src/config/CardConfig.ts` en `src/helpers/historyBar.ts`.
+- **Beperkingen:** er zijn nog geen screenshots van de nieuwe layouts en de nieuwe geschiedenisbalk; de README beschrijft ze alleen in tekst. De releasebadge verwijst naar `Joost05/energy-flow-card-pro` (HACS-bron).
+- **Tests:** geen codewijziging; weergave niet in GitHub gecontroleerd.
+- **Vervolgstap:** gebruiker bekijkt de README; eventueel screenshots van arc/sankey/live en de geschiedenisbalk toevoegen.
+- **Update (zelfde dag, op verzoek):** vier nieuwe screenshots in `docs/images/`: `layout-sankey.jpg`, `layout-live.jpg`, `layout-arc.jpg`, `history-bar.jpg`; `docs/images/README.md` en `README.md` verwijzen ernaar. Werkwijze: bundel (IIFE) gebouwd in Docker (`node:22`, volumes `efc-node-modules`/`efc-npm-cache`, project read-only, uitvoer buiten de repo), opgenomen met headless Edge op een testpagina in demomodus (donker thema, 2x). Beperkingen: demomodus zonder `sun.sun`, dus de boog toont geen zonsopkomst/ondergang en lijkt sterk op de flow-layout; de testpagina vervangt Home Assistant (eigen CSS-variabelen), dus kleuren kunnen afwijken van een echte installatie. Geen tests uitgevoerd (geen codewijziging).
+
 ### 2026-12-02: `feat/history-bar` (lokaal): drie nieuwe layouts (arc, sankey, live)
 
 - **Branch:** `feat/history-bar`, niet gepusht. **Versie:** 1.1.0 (niet verhoogd).

@@ -330,7 +330,7 @@ export class EnergyFlowCard extends HTMLElement {
     const nodes = this.displayNodes.length ? this.displayNodes : cfg.nodes;
     const leaves = nodes.filter((n) => n.role === 'consumer').length;
     const width = this.compactMobile ? 360 : 680;
-    const height = Math.min(560, Math.max(280, 24 * leaves + 80));
+    const height = Math.min(560, Math.max(260, 28 * leaves + 80));
     const root = svg('svg', { class: `flow sankey sk-${style}`, viewBox: `0 0 ${width} ${height}`, role: 'group' });
     this.sankey = { root, style, key: '', width, height };
     return root;
@@ -357,7 +357,7 @@ export class EnergyFlowCard extends HTMLElement {
     const layout = layoutSankey(
       nodes.map((n) => ({ id: n.id, name: displayNameOf(n, lang), type: n.type })),
       edges,
-      { homeId: home.id, width: sk.width, height: sk.height, labelWidth: this.compactMobile ? 110 : 150, otherLabel: t('sankey_other', lang) },
+      { homeId: home.id, width: sk.width, height: sk.height, labelWidth: this.compactMobile ? 96 : 130, leftLabel: this.compactMobile ? 74 : 96, otherLabel: t('sankey_other', lang) },
     );
     drawSankey(sk.root, layout, {
       style: sk.style,

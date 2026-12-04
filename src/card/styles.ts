@@ -263,10 +263,10 @@ ha-card.fallback {
 .rp-key i.rp-ev-load_high { background: var(--error-color, #db4437); }
 .rp-pop { position: absolute; left: 8px; right: 8px; bottom: calc(100% + 4px); z-index: 10; display: grid; gap: 8px; padding: 10px; border: 1px solid var(--divider-color, #e0e0e0); border-radius: 10px; background: var(--card-background-color, #fff); box-shadow: 0 4px 16px rgba(0, 0, 0, .25); }
 .rp-pop[hidden] { display: none; }
-.sk-link { opacity: .4; transition: opacity .15s; }
-.sk-live .sk-link { fill: var(--c); opacity: .85; }
-.sk-link:hover { opacity: .65; }
-.sk-stop { stop-color: var(--c); }
+.sk-link { fill: var(--c); opacity: .3; transition: opacity .15s; }
+.sk-live .sk-link { opacity: .8; }
+.sk-link:hover { opacity: .55; }
+.sk-live .sk-link:hover { opacity: 1; }
 .sk-bar { fill: var(--c); }
 .sk-box { cursor: pointer; outline: none; }
 .sk-box.other { cursor: default; }

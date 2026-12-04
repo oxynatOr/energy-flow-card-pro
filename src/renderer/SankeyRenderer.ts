@@ -29,6 +29,8 @@ export interface SankeyBox {
   other: boolean;
   /** Two lines (name and value), one line, or none when the boxes are too close together. */
   label: 'two' | 'one' | 'none';
+  /** Where the label goes: left of the first column, right of the last one, above the bars in between. */
+  side: 'left' | 'right' | 'above';
 }
 
 export interface SankeyLink {
@@ -60,6 +62,10 @@ export interface SankeyOptions {
   height: number;
   /** Space right of the last column, for its labels. */
   labelWidth: number;
+  /** Space left of the first column, for its labels. */
+  leftLabel?: number;
+  /** The height follows the number of boxes between this and `height`. */
+  minHeight?: number;
   /** Name of the merged box for small devices. */
   otherLabel: string;
   /** Leaf devices below this share of the home power are merged (when there are at least two under one parent). */
@@ -76,9 +82,10 @@ const MIN_FLOW_W = 0.5;
  * Pure function, so it can be tested without a browser.
  */
 export function layoutSankey(nodes: readonly SankeyNodeIn[], edgesIn: readonly SankeyEdgeIn[], options: SankeyOptions): SankeyLayout {
-  const { homeId, width, height, labelWidth } = options;
+  const { homeId, width, labelWidth } = options;
+  const leftLabel = options.leftLabel ?? 96;
   const barWidth = options.barWidth ?? 12;
-  const gap = options.gap ?? 12;
+  const gap = options.gap ?? 16;
   const info = new Map(nodes.map((n) => [n.id, { ...n, other: false }]));
   let edges = edgesIn.filter((e) => e.value > MIN_FLOW_W && info.has(e.from) && info.has(e.to) && e.from !== e.to).map((e) => ({ ...e }));
 
@@ -128,8 +135,10 @@ export function layoutSankey(nodes: readonly SankeyNodeIn[], edgesIn: readonly S
   const order = new Map(nodes.map((n, i) => [n.id, i]));
   for (const column of columns) column.sort((a, b) => (order.get(a) ?? 1e6) - (order.get(b) ?? 1e6) || a.localeCompare(b));
 
-  const top = 34;
-  const bottom = height - 16;
+  const maxCount = Math.max(1, ...columns.map((c) => c.length));
+  const height = Math.round(Math.min(options.height, Math.max(options.minHeight ?? 260, 56 + maxCount * 36)));
+  const top = 30;
+  const bottom = height - 14;
   const available = bottom - top;
   let scale = Infinity;
   for (const column of columns) {
@@ -138,8 +147,8 @@ export function layoutSankey(nodes: readonly SankeyNodeIn[], edgesIn: readonly S
   }
   if (!Number.isFinite(scale) || scale <= 0) scale = 0.01;
 
-  const heightOf = (id: string) => Math.max(2, value(id) * scale);
-  const left = 8;
+  const heightOf = (id: string) => Math.max(3, value(id) * scale);
+  const left = leftLabel;
   const span = Math.max(1, width - left - labelWidth - barWidth);
   const xOf = (index: number) => (columns.length === 1 ? left + span / 2 : left + (span * index) / (columns.length - 1));
 
@@ -198,18 +207,26 @@ export function layoutSankey(nodes: readonly SankeyNodeIn[], edgesIn: readonly S
   }
 
   const boxes: SankeyBox[] = [];
-  for (const column of columns) {
-    let lastBottom = -Infinity;
+  columns.forEach((column, index) => {
+    const first = index === 0 && layer.get(column[0]!) !== 0;
+    const last = index === columns.length - 1 && columns.length > 1;
+    let lastLabel = -Infinity;
+    let lastBox = -Infinity;
     for (const id of column) {
       const p = pos.get(id)!;
       const n = info.get(id)!;
       const mid = p.y + p.h / 2;
       let label: SankeyBox['label'] = 'none';
-      if (mid - 12 >= lastBottom) { label = 'two'; lastBottom = mid + 15; }
-      else if (mid - 8 >= lastBottom) { label = 'one'; lastBottom = mid + 9; }
-      boxes.push({ id, name: n.name, type: n.type, layer: layer.get(id)!, column: p.column, x: xOf(p.column), y: p.y, h: p.h, value: value(id), other: n.other, label });
+      // Between the outer columns, boxes with ribbons leaving to the right get their label above, the others on the right.
+      const side: SankeyBox['side'] = first ? 'left' : last ? 'right' : (outSum.get(id) ?? 0) > 0 ? 'above' : 'right';
+      if (side === 'above') {
+        if (p.y - 14 >= Math.max(lastBox, lastLabel)) { label = 'one'; lastLabel = p.y; }
+      } else if (mid - 12 >= lastLabel) { label = 'two'; lastLabel = mid + 15; }
+      else if (mid - 8 >= lastLabel) { label = 'one'; lastLabel = mid + 9; }
+      lastBox = p.y + p.h;
+      boxes.push({ id, name: n.name, type: n.type, layer: layer.get(id)!, column: p.column, x: xOf(p.column), y: p.y, h: p.h, value: value(id), other: n.other, label, side });
     }
-  }
+  });
 
   // Ribbons: leave a box at the height of the place they are going to.
   const links: SankeyLink[] = [];
@@ -244,44 +261,41 @@ function truncate(text: string, max: number): string {
 /** Draws a layout into an `<svg>` (replaces what was there). */
 export function drawSankey(root: SVGSVGElement, layout: SankeyLayout, options: SankeyDrawOptions): void {
   root.replaceChildren();
+  root.setAttribute('viewBox', `0 0 ${layout.width} ${layout.height}`);
   const defs = svg('defs');
   const linkLayer = svg('g', { class: 'sk-links' });
   const boxLayer = svg('g', { class: 'sk-boxes' });
   root.append(defs, linkLayer, boxLayer);
-  const gradient = options.style === 'sankey';
 
-  layout.links.forEach((link, index) => {
+  for (const link of layout.links) {
     const mid = (link.x0 + link.x1) / 2;
     const d = `M${link.x0} ${link.y0} C${mid} ${link.y0} ${mid} ${link.y1} ${link.x1} ${link.y1} L${link.x1} ${link.y1 + link.h} C${mid} ${link.y1 + link.h} ${mid} ${link.y0 + link.h} ${link.x0} ${link.y0 + link.h}Z`;
-    const path = svg('path', { class: `sk-link type-${link.colorType}`, d });
-    if (gradient) {
-      const id = `sk-g${index}`;
-      const g = svg('linearGradient', { id, gradientUnits: 'userSpaceOnUse', x1: String(link.x0), x2: String(link.x1), y1: '0', y2: '0' },
-        svg('stop', { offset: '0', class: `type-${link.fromType} sk-stop` }),
-        svg('stop', { offset: '1', class: `type-${link.toType} sk-stop` }));
-      defs.append(g);
-      path.setAttribute('fill', `url(#${id})`);
-    }
-    linkLayer.append(path);
-  });
+    linkLayer.append(svg('path', { class: `sk-link type-${link.colorType}`, d }));
+  }
 
   for (const box of layout.boxes) {
     const g = svg('g', { class: `sk-box type-${box.type}${box.other ? ' other' : ''}`, 'data-node': box.id });
     const bar = svg('rect', { class: 'sk-bar', x: String(box.x), y: String(box.y), width: String(layout.barWidth), height: String(box.h), rx: options.style === 'live' ? String(layout.barWidth / 2) : '3' });
     g.append(bar);
+    const text = `${box.name} ${options.formatValue(box.value)}`;
+    g.append(svg('title', {}, text));
     if (box.label !== 'none') {
       const mid = box.y + box.h / 2;
-      const labelX = box.x + layout.barWidth + 6;
+      const left = box.side === 'left';
+      const above = box.side === 'above';
+      const x = above ? box.x : left ? box.x - 6 : box.x + layout.barWidth + 6;
+      const anchor = left ? 'end' : 'start';
       const two = box.label === 'two';
-      const name = svg('text', { class: 'sk-name', x: String(labelX), y: String(two ? mid - 1 : mid + 4) });
-      setText(name, truncate(box.name, 24));
-      const value = svg('text', { class: 'sk-value', x: String(labelX), y: String(two ? mid + 12 : mid + 4) });
-      setText(value, options.formatValue(box.value));
-      g.append(name);
-      if (two) g.append(value);
-      else {
-        // One line: the value follows the name.
+      const y = above ? box.y - 4 : two ? mid - 1 : mid + 4;
+      const name = svg('text', { class: 'sk-name', x: String(x), y: String(y), 'text-anchor': anchor });
+      setText(name, truncate(box.name, 22));
+      if (two) {
+        const value = svg('text', { class: 'sk-value', x: String(x), y: String(mid + 12), 'text-anchor': anchor });
+        setText(value, options.formatValue(box.value));
+        g.append(name, value);
+      } else {
         name.append(svg('tspan', { class: 'sk-inline', dx: '6' }, options.formatValue(box.value)));
+        g.append(name);
       }
     }
     if (!box.other) {
