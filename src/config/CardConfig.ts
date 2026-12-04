@@ -124,7 +124,7 @@ export interface CardConfig {
   /** Optionele weergavegroepen. De apparaten blijven echte nodes; alleen de presentatie wordt gegroepeerd. */
   groups?: DeviceGroupConfig[];
   connections?: ConnectionConfig[];
-  layout?: { mode?: 'flow' | 'circle' | 'straight' | 'auto' | 'eniris' | 'arc' | 'sankey' | 'live'; positions?: Record<string, Point> };
+  layout?: { mode?: 'flow' | 'circle' | 'straight' | 'auto' | 'eniris' | 'arc' | 'sankey'; positions?: Record<string, Point> };
   /** Optional energy price configuration. */
   pricing?: PricingConfig;
   /** Optional color overrides for node/flow categories. Any valid CSS color can be used. */
@@ -140,7 +140,7 @@ export interface CardConfig {
 /** Layout blijft los van Node en Connection: "waar staat het?" Posities zijn percentages (0-100). */
 export interface LayoutConfig {
   /** "flow": energiestroom-weergave (standaard). "circle" en "straight" blijven beschikbaar. */
-  mode?: 'flow' | 'circle' | 'straight' | 'arc' | 'sankey' | 'live';
+  mode?: 'flow' | 'circle' | 'straight' | 'arc' | 'sankey';
   positions?: Record<string, Point>;
 }
 
@@ -548,7 +548,8 @@ function parseLayout(raw: unknown): LayoutConfig {
     throw new ConfigError('err_layout_mode');
   }
   // v0.7.0 schreef nog een oudere naam weg; behandel die stil als de standaard Flow-weergave zodat bestaande kaarten blijven werken.
-  const mode: NonNullable<LayoutConfig['mode']> = raw.mode === 'circle' || raw.mode === 'straight' || raw.mode === 'arc' || raw.mode === 'sankey' || raw.mode === 'live' ? raw.mode : 'flow';
+  // "live" was a short-lived second Sankey look; it now means the same as "sankey".
+  const mode: NonNullable<LayoutConfig['mode']> = raw.mode === 'live' ? 'sankey' : raw.mode === 'circle' || raw.mode === 'straight' || raw.mode === 'arc' || raw.mode === 'sankey' ? raw.mode : 'flow';
   const positions: Record<string, Point> = {};
   if (raw.positions !== undefined) {
     if (!isRecord(raw.positions)) throw new ConfigError('err_object', { key: 'layout.positions' });

@@ -264,9 +264,7 @@ ha-card.fallback {
 .rp-pop { position: absolute; left: 8px; right: 8px; bottom: calc(100% + 4px); z-index: 10; display: grid; gap: 8px; padding: 10px; border: 1px solid var(--divider-color, #e0e0e0); border-radius: 10px; background: var(--card-background-color, #fff); box-shadow: 0 4px 16px rgba(0, 0, 0, .25); }
 .rp-pop[hidden] { display: none; }
 .sk-link { fill: var(--c); opacity: .3; transition: opacity .15s; }
-.sk-live .sk-link { opacity: .8; }
 .sk-link:hover { opacity: .55; }
-.sk-live .sk-link:hover { opacity: 1; }
 .sk-bar { fill: var(--c); }
 .sk-box { cursor: pointer; outline: none; }
 .sk-box.other { cursor: default; }
@@ -275,8 +273,6 @@ ha-card.fallback {
 .sk-name { font-size: 12px; font-weight: 600; fill: var(--primary-text-color, #212121); }
 .sk-inline { font-weight: 400; fill: var(--secondary-text-color, #727272); }
 .sk-value { font-size: 11px; fill: var(--secondary-text-color, #727272); }
-.sk-live .sk-name { font-size: 13px; }
-.sk-live .sk-value { font-size: 12px; }
 .sun-arc { fill: none; stroke: var(--divider-color, #c8c8c8); stroke-width: 1.5; stroke-dasharray: 3 5; }
 .sun-time { font-size: 11px; fill: var(--secondary-text-color, #727272); }
 .rp-compact { --rp-h: 28px; }

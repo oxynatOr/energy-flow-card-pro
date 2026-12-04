@@ -1398,8 +1398,9 @@ export class EnergyFlowCardEditor extends HTMLElement {
 
   private renderDisplay(): HTMLElement {
     const lang = this.uiLang;
-    const known = ['circle', 'straight', 'arc', 'sankey', 'live'] as const;
-    const current = known.find((m) => m === this.config.layout?.mode) ?? 'flow';
+    const known = ['circle', 'straight', 'arc', 'sankey'] as const;
+    const mode = (this.config.layout?.mode as string | undefined) === 'live' ? 'sankey' : this.config.layout?.mode;
+    const current = known.find((m) => m === mode) ?? 'flow';
     const layouts = html('div', { class: 'layout-tiles', role: 'group', 'aria-label': t('ed_layout', lang) });
     for (const [value, icon, short, long] of [
       ['flow', 'mdi:sitemap-outline', 'ed_layout_short_flow', 'ed_layout_flow'],
@@ -1407,7 +1408,6 @@ export class EnergyFlowCardEditor extends HTMLElement {
       ['circle', 'mdi:chart-donut', 'ed_layout_short_circle', 'ed_layout_circle'],
       ['arc', 'mdi:weather-sunny', 'ed_layout_short_arc', 'ed_layout_arc'],
       ['sankey', 'mdi:chart-sankey', 'ed_layout_short_sankey', 'ed_layout_sankey'],
-      ['live', 'mdi:chart-timeline-variant', 'ed_layout_short_live', 'ed_layout_live'],
     ] as const) {
       const on = current === value;
       const button = html('button', { type: 'button', class: `opt${on ? ' on' : ''}`, 'aria-pressed': String(on), title: t(long, lang) }, html('ha-icon', { icon }), html('span', {}, t(short, lang)));

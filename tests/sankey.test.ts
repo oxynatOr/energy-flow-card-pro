@@ -70,6 +70,7 @@ test('ribbons start and end inside their boxes', () => {
 
 test('the new layout modes are accepted and unknown ones are still refused', () => {
   const base = { type: 'custom:energy-flow-card-pro', demo: true };
-  for (const mode of ['arc', 'sankey', 'live']) assert.equal(normalizeConfig({ ...base, layout: { mode } }, 'en').layout.mode, mode);
+  for (const mode of ['arc', 'sankey']) assert.equal(normalizeConfig({ ...base, layout: { mode } }, 'en').layout.mode, mode);
+  assert.equal(normalizeConfig({ ...base, layout: { mode: 'live' } }, 'en').layout.mode, 'sankey');
   assert.throws(() => normalizeConfig({ ...base, layout: { mode: 'snake' } }, 'en'));
 });

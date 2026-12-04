@@ -133,8 +133,6 @@ export const nl: Messages = {
   ed_layout_arc: "Zonneboog: opwekkers op een boog boven het huis",
   ed_layout_short_sankey: "Sankey",
   ed_layout_sankey: "Sankey: banden van de bronnen via het huis naar de apparaten",
-  ed_layout_short_live: "Live stroom",
-  ed_layout_live: "Live stroom: compacte banden in vaste kleuren",
   ed_panel_size: "Grootte",
   ed_panel_animation: "Animatie",
   ed_panel_view: "Weergave",
@@ -392,6 +390,6 @@ export const nl: Messages = {
   err_group_parents: 'Groep "{group}" bevat apparaten met verschillende aansluitpunten.',
   err_group_children: 'Groep "{group}": parent-apparaat "{name}" kan niet gegroepeerd worden zolang er verbruikers achter hangen.',
   err_group_twice: 'Apparaat "{name}" staat in meer dan één zichtbare groep.',
-  err_layout_mode: '"layout.mode" moet "flow", "circle" (rond), "straight" (recht), "arc", "sankey" of "live" zijn.',
+  err_layout_mode: '"layout.mode" moet "flow", "circle" (rond), "straight" (recht), "arc" of "sankey" zijn.',
   err_position: 'Positie van "{key}" heeft een numerieke x en y nodig (0-100).',
 };

@@ -37,6 +37,12 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-12-04: `feat/history-bar` (lokaal): layout `live` verwijderd, sankey-hoeken
+
+- **Gewijzigde bestanden:** `src/renderer/SankeyRenderer.ts`, `src/card/EnergyFlowCard.ts`, `src/card/styles.ts`, `src/config/CardConfig.ts`, `src/editor/EnergyFlowCardEditor.ts`, `src/i18n/{en,nl,de}.ts`, `tests/sankey.test.ts`, `CHANGELOG.md`, `PROJECT_STATUS.md`. Niet gepusht.
+- **Doel:** op verzoek van de gebruiker: de `live`-weergave (zelfde als sankey, alleen donkerder) is uit de editor en de stijlen gehaald; `layout.mode: live` in bestaande YAML werkt nog en wordt als `sankey` behandeld. Balken hebben vierkante hoeken zodat de banden aansluiten; labels worden op de beschikbare breedte ingekort.
+- **Tests:** `npm run check` in Docker: 255 geslaagd; Chromium-controle in demomodus. Niet in echte HA.
+
 ### 2026-12-04: `feat/history-bar` (lokaal): sankey herzien
 
 - **Gewijzigde bestanden:** `src/renderer/SankeyRenderer.ts`, `src/card/EnergyFlowCard.ts`, `src/card/styles.ts`, `CHANGELOG.md`, `PROJECT_STATUS.md`. Niet gepusht.

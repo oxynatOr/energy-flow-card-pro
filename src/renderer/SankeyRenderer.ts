@@ -52,6 +52,8 @@ export interface SankeyLayout {
   width: number;
   height: number;
   barWidth: number;
+  leftLabel: number;
+  labelWidth: number;
   boxes: SankeyBox[];
   links: SankeyLink[];
 }
@@ -245,11 +247,10 @@ export function layoutSankey(nodes: readonly SankeyNodeIn[], edgesIn: readonly S
     link.x0 = xOf(pos.get(link.from)!.column) + barWidth;
     link.x1 = xOf(pos.get(link.to)!.column);
   }
-  return { width, height, barWidth, boxes, links };
+  return { width, height, barWidth, leftLabel, labelWidth, boxes, links };
 }
 
 export interface SankeyDrawOptions {
-  style: 'sankey' | 'live';
   formatValue: (watts: number) => string;
   onOpen: (id: string) => void;
 }
@@ -275,7 +276,7 @@ export function drawSankey(root: SVGSVGElement, layout: SankeyLayout, options: S
 
   for (const box of layout.boxes) {
     const g = svg('g', { class: `sk-box type-${box.type}${box.other ? ' other' : ''}`, 'data-node': box.id });
-    const bar = svg('rect', { class: 'sk-bar', x: String(box.x), y: String(box.y), width: String(layout.barWidth), height: String(box.h), rx: options.style === 'live' ? String(layout.barWidth / 2) : '3' });
+    const bar = svg('rect', { class: 'sk-bar', x: String(box.x), y: String(box.y), width: String(layout.barWidth), height: String(box.h), rx: '0' });
     g.append(bar);
     const text = `${box.name} ${options.formatValue(box.value)}`;
     g.append(svg('title', {}, text));
@@ -288,7 +289,8 @@ export function drawSankey(root: SVGSVGElement, layout: SankeyLayout, options: S
       const two = box.label === 'two';
       const y = above ? box.y - 4 : two ? mid - 1 : mid + 4;
       const name = svg('text', { class: 'sk-name', x: String(x), y: String(y), 'text-anchor': anchor });
-      setText(name, truncate(box.name, 22));
+      const room = box.side === 'left' ? layout.leftLabel - 10 : box.side === 'right' ? layout.labelWidth - 12 : 200;
+      setText(name, truncate(box.name, Math.max(6, Math.floor(room / 7.2))));
       if (two) {
         const value = svg('text', { class: 'sk-value', x: String(x), y: String(mid + 12), 'text-anchor': anchor });
         setText(value, options.formatValue(box.value));

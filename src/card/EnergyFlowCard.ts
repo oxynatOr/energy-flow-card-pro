@@ -81,7 +81,7 @@ export class EnergyFlowCard extends HTMLElement {
   private playLast = 0;
   private pickerOpen = false;
   private barKey = '';
-  private sankey?: { root: SVGSVGElement; style: 'sankey' | 'live'; key: string; width: number; height: number };
+  private sankey?: { root: SVGSVGElement; key: string; width: number; height: number };
   /** State of charge history of the batteries, for the "battery full / empty" events. */
   private socHistory = new Map<string, HistoryPoint[]>();
   private demoStart = 0;
@@ -326,13 +326,13 @@ export class EnergyFlowCard extends HTMLElement {
   }
 
   /** Sankey views (B and C): ribbons instead of nodes and lines; drawn again whenever the flows change. */
-  private buildSankeySvg(cfg: ResolvedConfig, style: 'sankey' | 'live'): SVGSVGElement {
+  private buildSankeySvg(cfg: ResolvedConfig): SVGSVGElement {
     const nodes = this.displayNodes.length ? this.displayNodes : cfg.nodes;
     const leaves = nodes.filter((n) => n.role === 'consumer').length;
     const width = this.compactMobile ? 360 : 680;
     const height = Math.min(560, Math.max(260, 28 * leaves + 80));
-    const root = svg('svg', { class: `flow sankey sk-${style}`, viewBox: `0 0 ${width} ${height}`, role: 'group' });
-    this.sankey = { root, style, key: '', width, height };
+    const root = svg('svg', { class: 'flow sankey', viewBox: `0 0 ${width} ${height}`, role: 'group' });
+    this.sankey = { root, key: '', width, height };
     return root;
   }
 
@@ -351,7 +351,7 @@ export class EnergyFlowCard extends HTMLElement {
       if (!v) return [];
       return v > 0 ? [{ from: conn.from, to: conn.to, value: v }] : [{ from: conn.to, to: conn.from, value: -v }];
     });
-    const key = `${sk.style}|${this.language}|${edges.map((e) => `${e.from}>${e.to}:${Math.round(e.value / 5)}`).join(',')}`;
+    const key = `${this.language}|${edges.map((e) => `${e.from}>${e.to}:${Math.round(e.value / 5)}`).join(',')}`;
     if (key === sk.key) return;
     sk.key = key;
     const layout = layoutSankey(
@@ -360,7 +360,6 @@ export class EnergyFlowCard extends HTMLElement {
       { homeId: home.id, width: sk.width, height: sk.height, labelWidth: this.compactMobile ? 96 : 130, leftLabel: this.compactMobile ? 74 : 96, otherLabel: t('sankey_other', lang) },
     );
     drawSankey(sk.root, layout, {
-      style: sk.style,
       formatValue: (watts) => formatPower(watts, cfg.powerFormat, lang),
       onOpen: (id) => this.openPopup(id),
     });
@@ -389,7 +388,7 @@ export class EnergyFlowCard extends HTMLElement {
   }
 
   private buildFlowSvg(cfg: ResolvedConfig): SVGSVGElement {
-    if (cfg.layout.mode === 'sankey' || cfg.layout.mode === 'live') return this.buildSankeySvg(cfg, cfg.layout.mode);
+    if (cfg.layout.mode === 'sankey') return this.buildSankeySvg(cfg);
     const allNodes = this.displayNodes.length ? this.displayNodes : cfg.nodes;
     const allConnections = this.displayConnections.length ? this.displayConnections : cfg.connections;
     const focused = this.focusing(cfg) ? buildMobileFocusGraph(allNodes, allConnections, this.mobileFocusId) : undefined;
