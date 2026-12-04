@@ -1,62 +1,198 @@
-# Energy Flow Card Pro
-
-Energy Flow Card Pro is a custom Home Assistant Lovelace card for **live energy flows, device-level power, historical replay, diagnostics, hierarchical consumer branches, three-phase Grid details and optional electricity pricing**.
-
-It is designed to scale from a simple **Home / Grid / PV / Battery** overview to larger setups with **grouped devices, branch drill-down, replay and per-node history popups**.
-
 <p align="center">
-  <img src="docs/images/hero-desktop.png" alt="Energy Flow Card Pro desktop overview" width="900">
+  <img src="docs/images/banner.svg" alt="Energy Flow Card Pro: see where every watt goes" width="100%">
 </p>
 
-## Highlights
+<p align="center">
+  A Home Assistant Lovelace card for live energy flows, device-level power, historical replay, diagnostics and electricity pricing.
+</p>
 
-- Live animated energy-flow lines
+<p align="center">
+  <a href="https://hacs.xyz"><img alt="HACS" src="https://img.shields.io/badge/HACS-Default-41BDF5?style=for-the-badge&logo=homeassistantcommunitystore&logoColor=white"></a>
+  <a href="https://github.com/Joost05/energy-flow-card-pro/releases"><img alt="Release" src="https://img.shields.io/github/v/release/Joost05/energy-flow-card-pro?style=for-the-badge&color=3ecf8e"></a>
+  <img alt="Home Assistant" src="https://img.shields.io/badge/Home%20Assistant-Lovelace-18BCF2?style=for-the-badge&logo=homeassistant&logoColor=white">
+  <a href="LICENSE"><img alt="License MIT" src="https://img.shields.io/badge/license-MIT-f5a524?style=for-the-badge"></a>
+</p>
+
+<p align="center">
+  <img src="docs/images/en/demo.gif" alt="Energy Flow Card Pro in action: live flow, sankey, live and arc layouts, and history replay" width="640">
+</p>
+
+<p align="center">
+  <sub>Demo mode: live flow, the sankey / live / arc layouts and scrubbing back through the history.</sub>
+</p>
+
+<p align="center">
+  <a href="#-installation">Install</a> ·
+  <a href="#-quick-start">Quick start</a> ·
+  <a href="#-gallery">Gallery</a> ·
+  <a href="#-layouts">Layouts</a> ·
+  <a href="docs/configuration.md">Configuration</a> ·
+  <a href="docs/troubleshooting.md">Troubleshooting</a>
+</p>
+
+---
+
+## ✨ Why this card?
+
+It scales from a simple **Home / Grid / PV / Battery** overview to large setups with **grouped devices, branch drill-down, replay and per-node history popups**, and it stays readable on a phone.
+
+> 🧪 **Try it in 10 seconds:** add `type: custom:energy-flow-card-pro` and `demo: true`. No sensors needed.
+
+## 🎯 Highlights
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+
+### 🔴 Live
+- Animated energy-flow lines
 - Responsive desktop, tablet and mobile layout
-- 24-hour per-node history popups
-- Whole-card 24-hour replay
-- Hierarchical consumers (for example `Desk -> power strip -> PC / PS5 / TV`)
-- Warning badges and diagnostics that propagate up the branch tree
+- Six layouts: flow, circle, straight, arc, sankey, live
+- Battery time to full/empty, configurable power warnings
+- Optional grid CO₂ sensor
+
+### 🕰️ History and replay
+- Per-node 24-hour history popups
+- Whole-card replay with a history bar: area graph, event dots, date picker, play button
+- History window up to 168 hours, loaded from recorder statistics first (fast)
+
+### 🌳 Hierarchy and groups
+- Consumers in branches (`Desk → power strip → PC / PS5 / TV`)
 - Optional groups with summed power and shared history
-- Optional Grid L1/L2/L3 graph with phase power, voltage and current support
-- Automatic calculated **L1** fallback for meters that expose total + L2 + L3 only
-- Optional pricing with fixed tariffs or Home Assistant price entities
-- Home energy/cost statistics for **today / this week / this month**
-- Gas node with flow (m³/h), daily usage and gas cost — kept out of the electrical balance
-- Week/month statistics from Home Assistant long-term statistics, including T1/T2 counters
-- Electricity price chart for today/tomorrow (Nord Pool, ENTSO-e, EnergyZero, Frank Energie, Zonneplan)
-- Import from the Home Assistant Energy dashboard in the visual editor
-- Battery time to full/empty, configurable power warnings and an optional grid CO₂ sensor
-- Demo mode for safe testing without sensors
-- Dutch and English UI following the Home Assistant frontend language
-- Curated color presets in the visual editor
+- Warnings propagate up the branch tree
 
-## Quick look
+    </td>
+    <td width="50%" valign="top">
 
-### Mobile overview
+### 💶 Pricing and statistics
+- Fixed tariffs or Home Assistant price entities
+- Energy and cost for **today / week / month** (long-term statistics, T1/T2 counters)
+- Price chart for today/tomorrow (Nord Pool, ENTSO-e, EnergyZero, Frank Energie, Zonneplan)
+- Gas node with flow (m³/h), daily usage and cost, kept out of the electrical balance
 
-A compact Home-centered layout that stays readable on a phone while still showing prices, replay and warning badges.
+### 🔌 Grid details
+- Optional **L1 / L2 / L3** graph with phase power, voltage and current
+- Calculated **L1** fallback for meters that expose total + L2 + L3 only
+
+### 🛠️ Setup
+- Visual editor with curated color presets
+- **Import from the Energy dashboard** in one click
+- Demo mode for safe testing
+- English, Dutch and German UI (follows the Home Assistant language)
+
+    </td>
+  </tr>
+</table>
+
+## 🖼️ Gallery
+
+> Click a title to expand the screenshots.
+
+
+<details>
+<summary><b>💻 Desktop overview</b></summary>
+<br>
 
 <p align="center">
-  <img src="docs/images/overview-mobile.jpg" alt="Mobile overview" width="760">
+  <img src="docs/images/en/hero-desktop.png" alt="Energy Flow Card Pro desktop overview" width="900">
 </p>
 
-### Hierarchy focus
+</details>
 
-Drill into a parent device to see the branch behind it, for example `Home -> Desk -> power strip -> PC / PS5 / 3D printer`.
+<details open>
+<summary><b>📱 On your phone: overview, hierarchy focus and Grid popup</b></summary>
+<br>
+
+A compact Home-centered layout that stays readable on a phone, with prices, replay and warning badges. Tap a parent device to drill into the branch behind it, for example `Home → Desk → power strip → PC / PS5 / 3D printer`. Tap the Grid to inspect its history with optional L1 / L2 / L3 overlays, plus pricing, costs and diagnostics in the same popup.
 
 <p align="center">
-  <img src="docs/images/hierarchy-mobile.jpg" alt="Hierarchy focus on mobile" width="460">
+  <img src="docs/images/en/phones-main.png" alt="Three phones: dashboard with two cards, hierarchy focus on Desk, and the Grid popup with the L1 L2 L3 graph" width="900">
 </p>
 
-### Three-phase Grid popup
+</details>
 
-Inspect Grid history with optional L1 / L2 / L3 overlays, plus pricing, costs and diagnostics in the same popup.
+<details>
+<summary><b>🕰️ History bar and replay</b></summary>
+<br>
+
+Scrub the whole card back in time: area graph with event dots (grid import/feed-in switch, solar peak, battery full/empty, high load), date and time picker, step buttons and a play button with adjustable speed.
 
 <p align="center">
-  <img src="docs/images/grid-popup-phases.jpg" alt="Grid popup with L1 L2 L3 graph" width="460">
+  <img src="docs/images/history-bar.jpg" alt="History bar with area graph and events" width="760">
 </p>
 
-## Installation
+</details>
+
+<details>
+<summary><b>🩺 Diagnostics that find the problem for you</b></summary>
+<br>
+
+<p align="center">
+  <img src="docs/images/en/phones-diagnostics.png" alt="Card with diagnostic warning badges and a diagnostic popup for an unavailable sensor" width="620">
+</p>
+
+<p align="center"><sub>Warning badges on the card (left) and the diagnostic popup (right).</sub></p>
+
+The card can flag:
+
+- missing power entities
+- `unknown` or `unavailable` states
+- stale primary power sensors
+- measurable Home energy-balance differences
+- warnings or errors in descendants of a hierarchical consumer branch
+
+</details>
+
+<details>
+<summary><b>🛠️ Visual editor</b></summary>
+<br>
+
+No YAML needed. Devices, connections, prices, display and general settings each have their own tab, and **Import from Energy dashboard** takes over your existing setup.
+
+<p align="center">
+  <img src="docs/images/en/phone-editor.png" alt="Energy Flow Card Pro editor on a phone" width="300">
+</p>
+
+</details>
+
+## 🎨 Layouts
+
+Pick the look with `layout.mode`:
+
+| Mode | What you get |
+| --- | --- |
+| `flow` | The default: automatic and compact, best for larger setups and hierarchies |
+| `circle` | Round: fixed spots around Home |
+| `straight` | Straight: top to bottom |
+| `arc` | Producers on a dashed sun arc, with sunrise and sunset when `sun.sun` exists |
+| `sankey` | Ribbons from the sources through Home to the devices |
+| `live` | Like `sankey`, with solid ribbons |
+
+```yaml
+type: custom:energy-flow-card-pro
+layout:
+  mode: sankey
+```
+
+<details>
+<summary><b>🖼️ Show the new layouts</b></summary>
+<br>
+
+<table>
+  <tr>
+    <td align="center" width="50%"><img src="docs/images/layout-sankey.jpg" alt="Sankey layout" width="440"><br><sub><b>Sankey</b><br>Gradient ribbons from sources to devices</sub></td>
+    <td align="center" width="50%"><img src="docs/images/layout-live.jpg" alt="Live layout" width="440"><br><sub><b>Live</b><br>The same flows in solid colors</sub></td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2"><img src="docs/images/layout-arc.jpg" alt="Arc layout" width="520"><br><sub><b>Arc</b><br>Producers on a sun arc (shown in demo mode, so without sunrise and sunset)</sub></td>
+  </tr>
+</table>
+
+</details>
+
+In the sankey and live views devices below 3 % of the home power are merged, and there is no hierarchy focus on mobile. Existing `flow`, `circle` and `straight` configurations are unchanged.
+
+## 📦 Installation
 
 ### HACS (recommended)
 
@@ -73,24 +209,8 @@ HACS manages the frontend resource for you and installs:
 energy-flow-card-pro.js
 ```
 
-### Card type
-
-Use the card picker/editor, or create the card in YAML with:
-
-```yaml
-type: custom:energy-flow-card-pro
-```
-
-For a quick working preview:
-
-```yaml
-type: custom:energy-flow-card-pro
-demo: true
-```
-
-## Manual installation
-
-HACS is recommended, but manual installation is also supported.
+<details>
+<summary><b>Manual installation</b></summary>
 
 1. Download `energy-flow-card-pro.js` from the latest GitHub release.
 2. Copy it to a folder under `/config/www/`, for example:
@@ -113,9 +233,16 @@ HACS is recommended, but manual installation is also supported.
 
 > Do not keep a manual resource active at the same time as the HACS-installed resource.
 
-## Quick start
+</details>
 
-The visual editor is the recommended way to configure the card.
+## 🚀 Quick start
+
+The visual editor is the recommended way to configure the card. Use the card picker, or create the card in YAML:
+
+```yaml
+type: custom:energy-flow-card-pro
+demo: true   # safe preview without sensors
+```
 
 Home is created automatically. A small manual example:
 
@@ -141,45 +268,10 @@ nodes:
 
 If `connections` is omitted, the normal **Home-centered topology** is built automatically.
 
-## Diagnostics options
+## 📚 Feature guides
 
-```yaml
-stale_minutes: 30   # warn after 30 minutes without change (default 15, 0 = off)
-nodes:
-  - name: Battery
-    type: battery
-    power_entity: sensor.battery_power
-    min_soc_entity: number.battery_min_soc  # lower limit for "time to empty"; wins over min_soc
-    mode_entity: sensor.ess_mode   # icon badge on the battery, full text on hover and in the popup
-    mode_icons:                    # optional; state (raw or translated) -> icon, otherwise mdi:cog-outline
-      "Keep batteries charged": mdi:battery-lock
-      "External control": mdi:remote
-```
-
-A sensor that stays at 0 is never reported as not updated, and neither is solar while `sun.sun` is below the horizon.
-
-## Header prices
-
-With pricing configured, the header shows both prices. Hide either with `show_import_price: false` or `show_export_price: false` (also in the editor, tab **Prices**). Costs in the popup are not affected.
-
-## Card size
-
-By default the card uses the full column width and its height follows the layout. Both can be set (also in the visual editor, step **Preview**):
-
-```yaml
-type: custom:energy-flow-card-pro
-auto_size: true  # scale the graph to the available space
-width: 600     # pixels, or e.g. "80%"
-height: 400    # pixels, or e.g. "60vh"; at least 300px
-```
-
-- `auto_size` removes the 860px limit of the graph and keeps it within the screen height. Handy for panel views.
-- The card is never wider than its dashboard column and is centered when narrower.
-- The flow graph scales into the space left by the title and history bar.
-- Below 700px card width the compact mobile view is used.
-- In sections dashboards the card fills the size chosen in the **Layout** tab; use either that or `height`, not both.
-
-## Hierarchical consumers
+<details>
+<summary><b>🌳 Hierarchical consumers</b></summary>
 
 On narrow cards (below 700px) only the top level is shown and a tap on a parent or a grouped node reveals its devices. Set `focus_hierarchy: true` to get the same on wide cards; open the parent's popup with a second click.
 
@@ -218,18 +310,32 @@ Child devices are a **breakdown of the parent branch** and are not double-counte
 
 Parent nodes can show a **descendant count badge**, and warnings in deep child devices propagate upward so you can still spot problems from the main card.
 
-## History and replay
+</details>
 
-Energy Flow Card Pro preloads one bundled 24-hour history set and caches it for fast graph opening.
+<details>
+<summary><b>🕰️ History and replay</b></summary>
 
-- Click a node to open its 24-hour history popup.
+Energy Flow Card Pro preloads one bundled history set (24 hours by default, up to 168 with `history_bar.hours`) and caches it for fast graph opening. It reads the recorder statistics first and only falls back to the slower state history for sensors without statistics.
+
+- Click a node to open its history popup.
 - Hover on desktop or tap/drag on touch devices to inspect a specific moment.
-- Use the Replay slider on the main card to inspect the **entire energy flow** at an earlier point in the last 24 hours.
+- Use the history bar on the main card to inspect the **entire energy flow** at an earlier point in time: drag the slider, step, pick a date and time, jump to an event, or press play.
 - Press **Live** to return to current values.
+
+```yaml
+history_bar:
+  style: full          # full | compact | minimal
+  hours: 48
+  series: home         # home | grid | solar | battery, or a device id
+  events: [solar_peak, battery, grid_flip, load_high]
+```
 
 Recorder history must be available for the relevant entities.
 
-## Pricing and energy statistics
+</details>
+
+<details>
+<summary><b>💶 Pricing and energy statistics</b></summary>
 
 Supported pricing modes:
 
@@ -245,61 +351,78 @@ The Grid popup can show:
 
 The Home popup can show **Today / This week / This month** energy and cost statistics when enough energy counters are configured. These come from Home Assistant's long-term statistics, so monthly totals stay correct after the 10-day history purge.
 
-With a dynamic price sensor, the Grid popup also shows today's and tomorrow's prices as a bar chart with the cheapest 3-hour window. A `gas` node adds gas usage and cost. See [configuration](docs/configuration.md) for all options.
+With a dynamic price sensor, the Grid popup also shows today's and tomorrow's prices as a bar chart with the cheapest 3-hour window. A `gas` node adds gas usage and cost.
 
-## Diagnostics
+With pricing configured, the header shows both prices. Hide either with `show_import_price: false` or `show_export_price: false` (also in the editor, tab **Prices**). Costs in the popup are not affected.
 
-Diagnostics are available per node and are designed to make sensor/data issues easy to spot.
+See [configuration](docs/configuration.md) for all options.
 
-<table>
-  <tr>
-    <td align="center"><strong>Warning badges on the card</strong></td>
-    <td align="center"><strong>Diagnostic popup example</strong></td>
-  </tr>
-  <tr>
-    <td><img src="docs/images/diagnostics-overview.jpg" alt="Card with diagnostic warning badges" width="260"></td>
-    <td><img src="docs/images/diagnostics-popup.jpg" alt="Diagnostic popup example" width="260"></td>
-  </tr>
-</table>
+</details>
 
-The card can flag:
+<details>
+<summary><b>🩺 Diagnostics options</b></summary>
 
-- missing power entities
-- `unknown` or `unavailable` states
-- stale primary power sensors
-- measurable Home energy-balance differences
-- warnings or errors in descendants of a hierarchical consumer branch
+```yaml
+stale_minutes: 30   # warn after 30 minutes without change (default 15, 0 = off)
+nodes:
+  - name: Battery
+    type: battery
+    power_entity: sensor.battery_power
+    min_soc_entity: number.battery_min_soc  # lower limit for "time to empty"; wins over min_soc
+    mode_entity: sensor.ess_mode   # icon badge on the battery, full text on hover and in the popup
+    mode_icons:                    # optional; state (raw or translated) -> icon, otherwise mdi:cog-outline
+      "Keep batteries charged": mdi:battery-lock
+      "External control": mdi:remote
+```
 
-## Visual editor
+A sensor that stays at 0 is never reported as not updated, and neither is solar while `sun.sun` is below the horizon.
 
-The built-in visual editor is the easiest way to configure the card. It has five tabs:
+</details>
+
+<details>
+<summary><b>📐 Card size</b></summary>
+
+By default the card uses the full column width and its height follows the layout. Both can be set (also in the visual editor, tab **Display**):
+
+```yaml
+type: custom:energy-flow-card-pro
+auto_size: true  # scale the graph to the available space
+width: 600     # pixels, or e.g. "80%"
+height: 400    # pixels, or e.g. "60vh"; at least 300px
+```
+
+- `auto_size` removes the 860px limit of the graph and keeps it within the screen height. Handy for panel views.
+- The card is never wider than its dashboard column and is centered when narrower.
+- The flow graph scales into the space left by the title and history bar.
+- Below 700px card width the compact mobile view is used.
+- In sections dashboards the card fills the size chosen in the **Layout** tab; use either that or `height`, not both.
+
+</details>
+
+<details>
+<summary><b>🛠️ Visual editor in detail</b></summary>
+
+The built-in visual editor has five tabs:
 
 - **Devices:** one line per device with its current value, grouped by kind, with a search field. Open a line to edit it.
 - **Connections:** links to Home, other connections and groups.
-- **Prices**, **Display** (layout, size, colors, preview) and **General** (Home sensor, warnings, demo, energy dashboard import).
+- **Prices**, **Display** (layout, size, history bar, colors) and **General** (Home sensor, warnings, demo, energy dashboard import).
 
 Use **Import from Energy dashboard** to take over grid (including T1/T2), solar, battery, gas, individual devices (with their `included_in_stat` hierarchy) and tariffs from Home Assistant's Energy settings. Existing devices are never removed; only empty fields are filled in.
 
-<p align="center">
-  <img src="docs/images/editor-mobile.jpg" alt="Energy Flow Card Pro editor on mobile" width="420">
-</p>
+</details>
 
-## Languages
+<details>
+<summary><b>🌍 Languages</b></summary>
 
 The card, the visual editor and configuration errors follow the Home Assistant language: **English, Dutch and German**. Other languages fall back to English.
 
 To add a language, copy `src/i18n/en.ts` to `src/i18n/<code>.ts`, type it as `Messages`, translate the values (keep `{placeholders}`) and register it in `LANGUAGES` in `src/helpers/i18n.ts`. `npm run check` reports missing keys.
 
-## Documentation
+</details>
 
-- [Configuration reference](docs/configuration.md)
-- [Troubleshooting](docs/troubleshooting.md)
-- [Migration and upgrades](docs/migration.md)
-- [Release process](docs/releasing.md)
-- [Documentation index](docs/README.md)
-- [Changelog](CHANGELOG.md)
-
-## Migration from the older technical name
+<details>
+<summary><b>🔁 Migration from the older technical name</b></summary>
 
 Before v0.17.0 the project used:
 
@@ -317,7 +440,20 @@ custom:energy-flow-card-pro
 
 If you were using the older manual resource, remove the old resource before switching to the new HACS-managed installation.
 
-## Support
+</details>
+
+## 📖 Documentation
+
+| | |
+| --- | --- |
+| ⚙️ [Configuration reference](docs/configuration.md) | every option explained |
+| 🧯 [Troubleshooting](docs/troubleshooting.md) | when something looks wrong |
+| 🔄 [Migration and upgrades](docs/migration.md) | moving between versions |
+| 🚢 [Release process](docs/releasing.md) | how releases are made |
+| 🗂️ [Documentation index](docs/README.md) | all docs at a glance |
+| 📝 [Changelog](CHANGELOG.md) | what changed and when |
+
+## 🆘 Support
 
 When reporting an issue, include:
 
@@ -327,3 +463,9 @@ When reporting an issue, include:
 - a screenshot of the problem
 - the relevant card configuration (private entity names can be masked)
 - browser/app console errors if available
+
+---
+
+<p align="center">
+  Made for Home Assistant · <a href="LICENSE">MIT License</a>
+</p>
