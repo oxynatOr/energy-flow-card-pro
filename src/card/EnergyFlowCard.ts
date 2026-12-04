@@ -81,6 +81,9 @@ export class EnergyFlowCard extends HTMLElement {
   private playLast = 0;
   private pickerOpen = false;
   private barKey = '';
+  private sunKeyBuilt = 'none';
+  private sunRebuiltAt = 0;
+  private sunRebuildPending = false;
   private sankey?: { root: SVGSVGElement; key: string; width: number; height: number; hover: boolean };
   /** State of charge history of the batteries, for the "battery full / empty" events. */
   private socHistory = new Map<string, HistoryPoint[]>();
@@ -369,14 +372,59 @@ export class EnergyFlowCard extends HTMLElement {
     });
   }
 
-  /** Decoration for the sun arc layout: a dashed arc over the producers, with sunrise and sunset when HA knows them. */
-  private buildSunArc(positions: Map<string, Point>, nodes: readonly EnergyNode[], width: number): SVGGElement | undefined {
+  /** The arc of the sun layout: centered over the producers, ends 78 below their row. */
+  private sunGeometry(positions: Map<string, Point>, nodes: readonly EnergyNode[], width: number): { cx: number; cy: number; half: number; y0: number } | undefined {
     const producers = nodes.filter((n) => n.role === 'source').map((n) => positions.get(n.id)).filter((p): p is Point => !!p);
     if (!producers.length) return undefined;
     const cx = producers.reduce((sum, p) => sum + p.x, 0) / producers.length;
     const cy = Math.min(...producers.map((p) => p.y));
-    const half = Math.min(230, cx - 16, width - cx - 16);
-    const y0 = cy + 78;
+    return { cx, cy, half: Math.min(230, cx - 16, width - cx - 16), y0: cy + 78 };
+  }
+
+  /** A point on the arc, t = 0 at sunrise and 1 at sunset (a quadratic curve like the drawn path). */
+  private arcPoint(g: { cx: number; cy: number; half: number; y0: number }, t: number): Point {
+    const x0 = g.cx - g.half;
+    const x2 = g.cx + g.half;
+    const cy = g.cy - 96;
+    const u = 1 - t;
+    return { x: u * u * x0 + 2 * u * t * g.cx + t * t * x2, y: u * u * g.y0 + 2 * u * t * cy + t * t * g.y0 };
+  }
+
+  /** Where the sun is: above the horizon at fraction t of the day (from sunrise to sunset), or below it. Undefined without sun.sun. */
+  private sunState(): { up: boolean; t: number } | undefined {
+    const sun = this._hass?.states['sun.sun'];
+    if (!sun) return undefined;
+    if (sun.state !== 'above_horizon') return { up: false, t: 0.5 };
+    const rise = Date.parse(String(sun.attributes.next_rising)) - 86_400_000;
+    const set = Date.parse(String(sun.attributes.next_setting));
+    let t = Number.isFinite(rise) && Number.isFinite(set) && set > rise ? (Date.now() - rise) / (set - rise) : NaN;
+    if (!Number.isFinite(t)) {
+      const azimuth = Number(sun.attributes.azimuth);
+      t = Number.isFinite(azimuth) ? (azimuth - 90) / 180 : 0.5;
+    }
+    return { up: true, t: Math.min(0.98, Math.max(0.02, t)) };
+  }
+
+  private sunKey(sun: { up: boolean; t: number } | undefined): string {
+    return !sun ? 'none' : sun.up ? String(Math.round(sun.t * 60)) : 'night';
+  }
+
+  /** The sun moves about every ten minutes; the structure is built again then (not while a popup is open). */
+  private checkSun(): void {
+    if (this.config?.layout.mode !== 'arc' || this.sunRebuildPending) return;
+    if (this.sunKey(this.sunState()) === this.sunKeyBuilt || this.popup.isOpen || performance.now() - this.sunRebuiltAt < 30_000) return;
+    this.sunRebuildPending = true;
+    window.requestAnimationFrame(() => {
+      this.sunRebuildPending = false;
+      this.sunRebuiltAt = performance.now();
+      this.buildStructure();
+      this.update();
+    });
+  }
+
+  /** Decoration for the sun arc layout: a dashed arc over the producers, with sunrise and sunset when HA knows them. */
+  private buildSunArc(geo: { cx: number; cy: number; half: number; y0: number }): SVGGElement {
+    const { cx, cy, half, y0 } = geo;
     const g = svg('g', { class: 'sun-arc-layer', 'aria-hidden': 'true' });
     g.append(svg('path', { class: 'sun-arc', d: `M${cx - half} ${y0} Q${cx} ${cy - 96} ${cx + half} ${y0}` }));
     const sun = this._hass?.states['sun.sun']?.attributes;
@@ -388,6 +436,13 @@ export class EnergyFlowCard extends HTMLElement {
     const set = time(sun?.next_setting);
     if (rise) { const el = svg('text', { class: 'sun-time', x: String(cx - half), y: String(y0 + 18), 'text-anchor': 'middle' }); el.textContent = rise; g.append(el); }
     if (set) { const el = svg('text', { class: 'sun-time', x: String(cx + half), y: String(y0 + 18), 'text-anchor': 'middle' }); el.textContent = set; g.append(el); }
+    return g;
+  }
+
+  /** A small moon next to a node, for the night. */
+  private buildMoon(at: Point): SVGGElement {
+    const g = svg('g', { class: 'moon', transform: `translate(${at.x + 30} ${at.y - 30})`, 'aria-hidden': 'true' });
+    g.append(svg('circle', { class: 'moon-bg', r: '12' }), svg('circle', { class: 'moon-disc', r: '7', cx: '-1', cy: '0' }), svg('circle', { class: 'moon-cut', r: '6', cx: '2', cy: '-2' }));
     return g;
   }
 
@@ -412,9 +467,22 @@ export class EnergyFlowCard extends HTMLElement {
     const root = svg('svg', { class: `flow layout-${layout.mode}`, viewBox: `0 0 ${layout.width} ${layout.height}`, role: 'group' });
     const connLayer = svg('g', { class: 'connections' });
     const nodeLayer = svg('g', { class: 'nodes' });
+    let moon: SVGGElement | undefined;
     if (cfg.layout.mode === 'arc') {
-      const arc = this.buildSunArc(layout.positions, layoutNodes, layout.width);
-      if (arc) root.append(arc);
+      const geo = this.sunGeometry(layout.positions, layoutNodes, layout.width);
+      const sun = this.sunState();
+      this.sunKeyBuilt = this.sunKey(sun);
+      if (geo) {
+        root.append(this.buildSunArc(geo));
+        const solar = layoutNodes.filter((n) => n.type === 'solar');
+        if (sun?.up) {
+          // Daytime: the producers travel along the arc with the sun (several of them side by side).
+          solar.forEach((n, i) => layout.positions.set(n.id, this.arcPoint(geo, Math.min(0.98, Math.max(0.02, sun.t + (i - (solar.length - 1) / 2) * 0.08)))));
+        } else if (sun && solar.length) {
+          const first = layout.positions.get(solar[0]!.id);
+          if (first) moon = this.buildMoon(first);
+        }
+      }
     }
     root.append(connLayer, nodeLayer);
 
@@ -477,6 +545,7 @@ export class EnergyFlowCard extends HTMLElement {
       this.nodeEls.set(originalNode.id, nodeEl);
       nodeLayer.append(nodeEl.el);
     }
+    if (moon) root.append(moon);
     return root;
   }
 
@@ -1008,6 +1077,7 @@ export class EnergyFlowCard extends HTMLElement {
 
     this.computed = this.replayActive ? (this.computeReplay() ?? this.compute()) : this.compute();
     if (this.sankey) this.updateSankey();
+    this.checkSun();
     this.updatePriceBadge();
     const ctx = { powerFormat: cfg.powerFormat, language: this.language };
     const visibleDiagnosticNodeIds = new Set(this.nodeEls.keys());

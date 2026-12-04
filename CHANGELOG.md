@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- Arc layout follows the sun: with `sun.sun` available the solar node travels along the arc between sunrise and sunset (several solar nodes sit side by side); at night it stays at the top center with a small moon. Without `sun.sun` it behaves as before. The node moves in steps (the card rebuilds about every 10 minutes), not smoothly.
 - Two new layouts for `layout.mode`: `arc` (producers on a dashed sun arc, with sunrise and sunset when `sun.sun` exists), and `sankey` (ribbons from sources through the home to the devices). Ribbons are calm, transparent and colored by the device side; labels sit beside the bars (sources left, devices right, parents above) instead of on the ribbons, and the height follows the number of boxes. Devices below 3 % of the home power under one parent are merged into "Other". Editor: two more layout tiles.
 - History bar redesigned: fixed height (no jump while loading), an area graph behind the slider, event dots (solar peak, battery full/empty, grid import/feed-in switch, home load above the warning limit), step buttons, a date and time picker with quick choices, and a play button with adjustable speed (default 5 s per hour). The graph can show the home load, grid, solar total, battery or a single device.
 - History bar looks: `history_bar.style` (`full`, `compact`, `minimal`) and `history_bar.height`; `history_bar.hours` (up to 168) sets how far back the history (and the popup graphs) reach. The date picker is custom: day buttons, a time-of-day slider and jumps to events.

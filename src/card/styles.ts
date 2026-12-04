@@ -274,6 +274,9 @@ ha-card.fallback {
 .sk-inline { font-weight: 400; fill: var(--secondary-text-color, #727272); }
 .sk-value { font-size: 11px; fill: var(--secondary-text-color, #727272); }
 .sun-arc { fill: none; stroke: var(--divider-color, #c8c8c8); stroke-width: 1.5; stroke-dasharray: 3 5; }
+.moon-bg { fill: var(--card-background-color, #fff); stroke: var(--divider-color, #c8c8c8); }
+.moon-disc { fill: var(--secondary-text-color, #727272); }
+.moon-cut { fill: var(--card-background-color, #fff); }
 .sun-time { font-size: 11px; fill: var(--secondary-text-color, #727272); }
 .rp-compact { --rp-h: 28px; }
 .rp-minimal { --rp-h: 12px; }

@@ -37,6 +37,13 @@
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
+### 2026-12-04: `feat/history-bar` (lokaal): arc-layout: zonnenode volgt de zon, maan 's nachts
+
+- **Gewijzigde bestanden:** `src/card/EnergyFlowCard.ts`, `src/card/styles.ts`, `CHANGELOG.md`, `PROJECT_STATUS.md`. Niet gepusht.
+- **Doel:** bij `layout.mode: arc` en aanwezige `sun.sun` beweegt de PV-node overdag langs de boog (tussen zonsopgang en zonsondergang); 's nachts staat hij in het midden bovenaan met een maantje. Zonder `sun.sun` ongewijzigd. De structuur wordt stapsgewijs opnieuw opgebouwd (ca. elke 10 min, niet bij open popup, minimaal 30 s tussen twee keer), dus geen vloeiende animatie.
+- **Tests:** `npm run check` in Docker: 255 geslaagd; Chromium-controle in demomodus voor dag en nacht (node op de boog, maan zichtbaar). Niet in echte HA.
+- **Vervolgstap:** in echte HA controleren; eventueel vloeiende beweging.
+
 ### 2026-12-04: `feat/history-bar` (lokaal): sankey flikkert niet meer, labels altijd leesbaar
 
 - **Gewijzigde bestanden:** `src/renderer/SankeyRenderer.ts`, `src/card/EnergyFlowCard.ts`, `PROJECT_STATUS.md`. Niet gepusht.
