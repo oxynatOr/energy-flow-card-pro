@@ -36,7 +36,16 @@
 
 It scales from a simple **Home / Grid / PV / Battery** overview to large setups with **grouped devices, branch drill-down, replay and per-node history popups**, and it stays readable on a phone.
 
-> 🧪 **Try it in 10 seconds:** add `type: custom:energy-flow-card-pro` and `demo: true`. No sensors needed.
+**Works with:** Home Assistant's Energy dashboard (import in one click), dynamic price sensors from Nord Pool, ENTSO-e, EnergyZero, Frank Energie and Zonneplan, three-phase meters (including HomeWizard/P1 setups), batteries, gas meters and any power sensor in W or kW.
+
+### 🧪 Try it in 30 seconds
+
+No sensors needed. Add a card, open the code editor and paste:
+
+```yaml
+type: custom:energy-flow-card-pro
+demo: true
+```
 
 ## 🎯 Highlights
 
@@ -267,6 +276,16 @@ nodes:
 ```
 
 If `connections` is omitted, the normal **Home-centered topology** is built automatically.
+
+### Already use the Energy dashboard?
+
+Skip the YAML:
+
+1. Add the card and open the visual editor.
+2. Go to the **General** tab and press **Import from Energy dashboard**.
+3. Review the devices, then adjust names, icons and colors.
+
+The import takes over grid (including T1/T2 counters), solar, battery, gas, individual devices (with their `included_in_stat` hierarchy) and tariffs. Existing devices are never removed; only empty fields are filled in.
 
 ## 📚 Feature guides
 

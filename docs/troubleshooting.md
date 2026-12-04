@@ -58,13 +58,13 @@ See [migration.md](migration.md).
 That usually means one or more nodes have diagnostics that require attention.
 
 <p align="center">
-  <img src="images/diagnostics-overview.jpg" alt="Main card with warning badges" width="420">
+  <img src="images/en/diagnostics-overview.jpg" alt="Main card with warning badges" width="420">
 </p>
 
 Open the relevant node popup and inspect **Diagnostics**.
 
 <p align="center">
-  <img src="images/diagnostics-popup.jpg" alt="Diagnostic popup example" width="420">
+  <img src="images/en/diagnostics-popup.jpg" alt="Diagnostic popup example" width="420">
 </p>
 
 Possible causes include:

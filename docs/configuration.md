@@ -3,7 +3,7 @@
 Energy Flow Card Pro is designed to be configured primarily from the **Home Assistant visual editor**. YAML is optional, but useful for backups, advanced setups and troubleshooting.
 
 <p align="center">
-  <img src="images/editor-mobile.jpg" alt="Visual editor on mobile" width="420">
+  <img src="images/en/editor-mobile.jpg" alt="Visual editor on mobile" width="420">
 </p>
 
 ## Card type
@@ -180,7 +180,7 @@ Important behavior:
 - loops such as `A -> B -> A` are rejected.
 
 <p align="center">
-  <img src="images/hierarchy-mobile.jpg" alt="Hierarchy focus example" width="420">
+  <img src="images/en/hierarchy-mobile.jpg" alt="Hierarchy focus example" width="420">
 </p>
 
 ## Groups
@@ -208,7 +208,7 @@ Grid can optionally use separate L1/L2/L3 sensors.
 The Grid popup can show a combined three-phase graph and optional voltage/current values.
 
 <p align="center">
-  <img src="images/grid-popup-phases.jpg" alt="Grid popup with phase graph" width="420">
+  <img src="images/en/grid-popup-phases.jpg" alt="Grid popup with phase graph" width="420">
 </p>
 
 Useful for meters such as some HomeWizard P1 setups:
