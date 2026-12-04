@@ -15,3 +15,5 @@ Current assets:
 - `history-bar.jpg` — history bar with area graph and event dots (demo mode, dark theme)
 
 English screenshots (used by the root README) live in `en/`: `hero-desktop.png`, `overview-mobile.jpg`, `hierarchy-mobile.jpg`, `grid-popup-phases.jpg`, `diagnostics-overview.jpg`, `diagnostics-popup.jpg`, `editor-mobile.jpg`. They show the demo mode or a mocked Home Assistant, dark theme. The older screenshots in this folder (partly Dutch) are kept for the other documentation pages.
+
+Light-theme variants carry the suffix `-light` (`banner-light.svg`, `en/demo-light.gif`, `en/hero-desktop-light.png`, `en/phones-main-light.png`, `en/phones-diagnostics-light.png`, `en/phone-editor-light.png`, `history-bar-light.jpg`, `layout-{arc,sankey,live}-light.jpg`). The root README shows them through `<picture>` elements, so GitHub picks the image that matches the visitor's theme.

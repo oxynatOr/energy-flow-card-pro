@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/banner.svg" alt="Energy Flow Card Pro: see where every watt goes" width="100%">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/banner.svg"><img src="docs/images/banner-light.svg" alt="Energy Flow Card Pro: see where every watt goes" width="100%"></picture>
 </p>
 
 <p align="center">
@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/en/demo.gif" alt="Energy Flow Card Pro in action: live flow, sankey, live and arc layouts, and history replay" width="640">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/en/demo.gif"><img src="docs/images/en/demo-light.gif" alt="Energy Flow Card Pro in action: live flow, sankey, live and arc layouts, and history replay" width="640"></picture>
 </p>
 
 <p align="center">
@@ -103,7 +103,7 @@ demo: true
 <br>
 
 <p align="center">
-  <img src="docs/images/en/hero-desktop.png" alt="Energy Flow Card Pro desktop overview" width="900">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/en/hero-desktop.png"><img src="docs/images/en/hero-desktop-light.png" alt="Energy Flow Card Pro desktop overview" width="900"></picture>
 </p>
 
 </details>
@@ -115,7 +115,7 @@ demo: true
 A compact Home-centered layout that stays readable on a phone, with prices, replay and warning badges. Tap a parent device to drill into the branch behind it, for example `Home → Desk → power strip → PC / PS5 / 3D printer`. Tap the Grid to inspect its history with optional L1 / L2 / L3 overlays, plus pricing, costs and diagnostics in the same popup.
 
 <p align="center">
-  <img src="docs/images/en/phones-main.png" alt="Three phones: dashboard with two cards, hierarchy focus on Desk, and the Grid popup with the L1 L2 L3 graph" width="900">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/en/phones-main.png"><img src="docs/images/en/phones-main-light.png" alt="Three phones: dashboard with two cards, hierarchy focus on Desk, and the Grid popup with the L1 L2 L3 graph" width="900"></picture>
 </p>
 
 </details>
@@ -127,7 +127,7 @@ A compact Home-centered layout that stays readable on a phone, with prices, repl
 Scrub the whole card back in time: area graph with event dots (grid import/feed-in switch, solar peak, battery full/empty, high load), date and time picker, step buttons and a play button with adjustable speed.
 
 <p align="center">
-  <img src="docs/images/history-bar.jpg" alt="History bar with area graph and events" width="760">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/history-bar.jpg"><img src="docs/images/history-bar-light.jpg" alt="History bar with area graph and events" width="760"></picture>
 </p>
 
 </details>
@@ -137,7 +137,7 @@ Scrub the whole card back in time: area graph with event dots (grid import/feed-
 <br>
 
 <p align="center">
-  <img src="docs/images/en/phones-diagnostics.png" alt="Card with diagnostic warning badges and a diagnostic popup for an unavailable sensor" width="620">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/en/phones-diagnostics.png"><img src="docs/images/en/phones-diagnostics-light.png" alt="Card with diagnostic warning badges and a diagnostic popup for an unavailable sensor" width="620"></picture>
 </p>
 
 <p align="center"><sub>Warning badges on the card (left) and the diagnostic popup (right).</sub></p>
@@ -159,7 +159,7 @@ The card can flag:
 No YAML needed. Devices, connections, prices, display and general settings each have their own tab, and **Import from Energy dashboard** takes over your existing setup.
 
 <p align="center">
-  <img src="docs/images/en/phone-editor.png" alt="Energy Flow Card Pro editor on a phone" width="300">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/en/phone-editor.png"><img src="docs/images/en/phone-editor-light.png" alt="Energy Flow Card Pro editor on a phone" width="300"></picture>
 </p>
 
 </details>
@@ -189,11 +189,11 @@ layout:
 
 <table>
   <tr>
-    <td align="center" width="50%"><img src="docs/images/layout-sankey.jpg" alt="Sankey layout" width="440"><br><sub><b>Sankey</b><br>Gradient ribbons from sources to devices</sub></td>
-    <td align="center" width="50%"><img src="docs/images/layout-live.jpg" alt="Live layout" width="440"><br><sub><b>Live</b><br>The same flows in solid colors</sub></td>
+    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/layout-sankey.jpg"><img src="docs/images/layout-sankey-light.jpg" alt="Sankey layout" width="440"></picture><br><sub><b>Sankey</b><br>Gradient ribbons from sources to devices</sub></td>
+    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/layout-live.jpg"><img src="docs/images/layout-live-light.jpg" alt="Live layout" width="440"></picture><br><sub><b>Live</b><br>The same flows in solid colors</sub></td>
   </tr>
   <tr>
-    <td align="center" colspan="2"><img src="docs/images/layout-arc.jpg" alt="Arc layout" width="520"><br><sub><b>Arc</b><br>Producers on a sun arc (shown in demo mode, so without sunrise and sunset)</sub></td>
+    <td align="center" colspan="2"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/layout-arc.jpg"><img src="docs/images/layout-arc-light.jpg" alt="Arc layout" width="520"></picture><br><sub><b>Arc</b><br>Producers on a sun arc (shown in demo mode, so without sunrise and sunset)</sub></td>
   </tr>
 </table>
 
